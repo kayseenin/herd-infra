@@ -1,0 +1,15 @@
+# App data: backed up nightly by Backrest, never committed
+data/
+
+# Secrets: real .env files stay on the machine; commit .env.example instead
+.env
+*.env
+*.key
+*.pem
+secrets/
+
+# Router backups hold passwords and VPN keys
+router-backups/
+
+# Mac clutter
+.DS_Store

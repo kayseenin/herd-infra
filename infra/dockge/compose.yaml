@@ -1,0 +1,40 @@
+# ~/homelab/infra/dockge/compose.yaml
+# Dockge: a web page for starting, stopping, updating and reading logs of
+# compose stacks. It lives in infra/ (not stacks/) so Dockge never manages
+# itself; if it breaks, you fix it from the terminal with this file.
+#
+# Folder layout this assumes:
+#   ~/homelab/infra/dockge/   this file
+#   ~/homelab/stacks/<app>/   one folder per app Dockge manages
+#   ~/homelab/data/<app>/     each app's data (the folder that gets backed up)
+
+services:
+  dockge:
+    image: louislam/dockge:1          # "1" = latest 1.x release; low-stakes app, fine to float within v1
+    container_name: dockge
+    restart: unless-stopped           # come back after a crash or reboot, unless you stopped it on purpose
+
+    ports:
+      # HOST_ADDRESS:HOST_PORT:CONTAINER_PORT
+      # 127.0.0.1 means only the Beelink itself can reach it. Docker skips ufw,
+      # so never leave this as plain "5001:5001" (that would be every network).
+      # Tailscale serve passes it to your tailnet with HTTPS.
+      - "127.0.0.1:5001:5001"
+
+    volumes:
+      # Lets Dockge talk to Docker to start/stop containers.
+      # This is powerful (root-level control of Docker) — normal for any
+      # Docker dashboard, and why Dockge stays tailnet-only.
+      - /var/run/docker.sock:/var/run/docker.sock
+
+      # Dockge's own data (your Dockge login, settings). Bind mount = a real
+      # folder you can see and back up. CUSTOMIZE if your user isn't moose.
+      - /home/moose/homelab/data/dockge:/app/data
+
+      # Where your app stacks live. Dockge requires the SAME path on both
+      # sides of the colon, because it hands these paths to Docker directly.
+      - /home/moose/homelab/stacks:/home/moose/homelab/stacks
+
+    environment:
+      # Tells Dockge where to look for stacks; must match the path above.
+      - DOCKGE_STACKS_DIR=/home/moose/homelab/stacks
