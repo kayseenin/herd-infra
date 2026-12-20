@@ -1,0 +1,51 @@
+# =============================================================================
+# Vaultwarden — self-hosted password manager (Bitwarden-compatible)
+#   Lives at: ~/homelab/stacks/vaultwarden/compose.yaml
+#   URL:      https://moose-eq.tail915b56.ts.net/  (tailnet only)
+#   Data:     ~/homelab/data/vaultwarden  (CRITICAL backup tier)
+#
+# First start ONLY (lets you create your account):
+#   SIGNUPS_ALLOWED=true docker compose up -d
+# Every start after that (signups closed):
+#   docker compose up -d
+# =============================================================================
+
+services:
+  vaultwarden:
+    # PINNED on purpose. This holds every password you own: update it
+    # deliberately (read release notes, back up, bump the number, redeploy).
+    # Watchtower must never auto-update this one.
+    image: vaultwarden/server:1.37.5
+    container_name: vaultwarden
+    restart: unless-stopped
+
+    ports:
+      # Only reachable from this machine. Shared to the tailnet with:
+      #   sudo tailscale serve --bg --https=443 http://127.0.0.1:8081
+      # Inside the container Vaultwarden listens on 80; outside it's 8081.
+      - "127.0.0.1:8081:80"
+
+    environment:
+      # The exact address you'll type into Bitwarden apps. Must match the
+      # tailscale serve URL, or logins and attachments break.
+      # CUSTOMIZE if your tailnet name ever changes.
+      - DOMAIN=https://moose-eq.tail915b56.ts.net
+
+      # ${SIGNUPS_ALLOWED:-false} means "use the value given on the command
+      # line, otherwise false". So git always holds the safe setting, and you
+      # open signups for one start only when creating your account.
+      - SIGNUPS_ALLOWED=${SIGNUPS_ALLOWED:-false}
+
+      # No ADMIN_TOKEN set = the /admin page is turned off entirely.
+      # One less door to guard. (Can add it later if ever needed.)
+
+      # Don't show password hints on the login page (hints leak info).
+      - SHOW_PASSWORD_HINT=false
+
+      # Correct timestamps in logs and in the vault's event history.
+      - TZ=America/Kentucky/Louisville
+
+    volumes:
+      # Everything Vaultwarden stores: the database (db.sqlite3), attachments,
+      # and its signing key (rsa_key*). All of it must be backed up.
+      - /home/moose/homelab/data/vaultwarden:/data

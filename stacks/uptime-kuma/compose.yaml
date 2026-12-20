@@ -1,0 +1,29 @@
+# =============================================================================
+# Uptime Kuma — watches your services and goes red when one is down
+#   Lives at: ~/homelab/stacks/uptime-kuma/compose.yaml
+#   URL:      https://moose-eq.tail915b56.ts.net:3001/  (tailnet only)
+#   Data:     ~/homelab/data/uptime-kuma  (monitors + history)
+# =============================================================================
+
+services:
+  uptime-kuma:
+    # ":2" = stay on version 2 and take its bug fixes, but never jump to
+    # version 3 (currently in beta) by surprise. Low-stakes app, so this
+    # looser pin is fine; Watchtower can update it later.
+    image: louislam/uptime-kuma:2
+    container_name: uptime-kuma
+    restart: unless-stopped
+
+    ports:
+      # Only reachable from this machine. Shared to the tailnet with:
+      #   sudo tailscale serve --bg --https=3001 http://127.0.0.1:3001
+      - "127.0.0.1:3001:3001"
+
+    environment:
+      # Correct times on graphs and alerts.
+      - TZ=America/Kentucky/Louisville
+
+    volumes:
+      # Monitors, settings and history. Pick SQLite (not MariaDB) at setup
+      # so it's all one simple folder.
+      - /home/moose/homelab/data/uptime-kuma:/app/data
