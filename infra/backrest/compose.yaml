@@ -1,0 +1,58 @@
+# =============================================================================
+# Backrest — nightly backups of ~/homelab/data to the Mac Mini
+#   Lives at: ~/homelab/infra/backrest/compose.yaml
+#   Web UI:   https://moose-eq.tail915b56.ts.net:9898/ (tailnet only)
+#
+# Backrest is a web UI on top of restic. restic does the actual backups:
+# encrypted, deduplicated (only changed bits get sent each night), and
+# stored on the Mini over SFTP (file transfer over SSH).
+# =============================================================================
+
+services:
+  backrest:
+    # Pinned version (not :latest). Backups are critical, so updates happen
+    # on purpose: read the release notes, bump this number, redeploy.
+    # "-alpine" = includes a normal Linux toolset (shell, ssh client).
+    image: garethgeorge/backrest:v1.15.1-alpine
+    container_name: backrest
+    # Fixed hostname so restic snapshots are labeled "backrest" every time,
+    # not a random container ID that changes on each rebuild.
+    hostname: backrest
+    # Start at boot and after crashes, unless you stopped it on purpose.
+    restart: unless-stopped
+
+    ports:
+      # 127.0.0.1 = only this machine can reach it. Docker-published ports
+      # bypass ufw, so NEVER publish on 0.0.0.0. The tailnet reaches it via:
+      #   tailscale serve --bg --https=9898 http://127.0.0.1:9898
+      - "127.0.0.1:9898:9898"
+
+    environment:
+      # Tell Backrest where its own files live inside the container.
+      # These match the volume mounts below.
+      - BACKREST_DATA=/data                 # its database, logs, restic binary
+      - BACKREST_CONFIG=/config/config.json # its settings (repos, plans)
+      - XDG_CACHE_HOME=/cache               # restic's cache (speeds things up, safe to lose)
+      # Your time zone, so "3 a.m." in a schedule means 3 a.m. Louisville time.
+      - TZ=America/Kentucky/Louisville
+
+    volumes:
+      # --- Backrest's own files (under ~/homelab/data like every app) ---
+      - /home/moose/homelab/data/backrest/data:/data
+      - /home/moose/homelab/data/backrest/config:/config
+      - /home/moose/homelab/data/backrest/cache:/cache
+
+      # --- What gets backed up ---
+      # All app data. Inside Backrest this folder is called /userdata.
+      # Read-write (not :ro) so restores can put files back in place
+      # (the wreck-it test needs that).
+      - /home/moose/homelab/data:/userdata
+
+      # --- How it reaches the Mini ---
+      # The backup key made for this job. The container runs as root, so
+      # mounting it as root's default key means ssh finds it automatically.
+      # :ro = the container can read it but never change it.
+      - /home/moose/.ssh/backup-to-mini:/root/.ssh/id_ed25519:ro
+      # The Mini's fingerprint, saved when you first connected. Without it,
+      # ssh would stop and ask "trust this host?" and nobody is there at 3 a.m.
+      - /home/moose/.ssh/known_hosts:/root/.ssh/known_hosts:ro
