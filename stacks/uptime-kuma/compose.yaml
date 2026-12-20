@@ -8,22 +8,28 @@
 services:
   uptime-kuma:
     # ":2" = stay on version 2 and take its bug fixes, but never jump to
-    # version 3 (currently in beta) by surprise. Low-stakes app, so this
-    # looser pin is fine; Watchtower can update it later.
+    # version 3 (currently in beta) by surprise. Low-stakes app.
     image: louislam/uptime-kuma:2
     container_name: uptime-kuma
     restart: unless-stopped
 
-    ports:
-      # Only reachable from this machine. Shared to the tailnet with:
-      #   sudo tailscale serve --bg --https=3001 http://127.0.0.1:3001
-      - "127.0.0.1:3001:3001"
+    # Host networking: the container shares the Beelink's own network.
+    # The other apps only listen on 127.0.0.1, and from a normal container
+    # 127.0.0.1 means "the container itself". With host networking,
+    # 127.0.0.1 is the Beelink, so Kuma can check http://127.0.0.1:8081 etc.
+    # No "ports:" section: that only applies to Docker's private networks.
+    # ufw DOES protect host-network containers (unlike published ports).
+    network_mode: host
 
     environment:
-      # Correct times on graphs and alerts.
+      # Listen on 127.0.0.1 only, never 0.0.0.0 (same rule as every app,
+      # set from inside since there's no "ports:" line). Leaves the tailnet
+      # side of 3001 free for:
+      #   sudo tailscale serve --bg --https=3001 http://127.0.0.1:3001
+      - UPTIME_KUMA_HOST=127.0.0.1
+      - UPTIME_KUMA_PORT=3001
       - TZ=America/Kentucky/Louisville
 
     volumes:
-      # Monitors, settings and history. Pick SQLite (not MariaDB) at setup
-      # so it's all one simple folder.
+      # Monitors, settings and history (SQLite).
       - /home/moose/homelab/data/uptime-kuma:/app/data
