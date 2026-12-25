@@ -1,0 +1,23 @@
+services:
+  ntfy:
+    image: binwiederhier/ntfy:v2.38.3
+    container_name: ntfy
+    command: serve
+    user: "1000:1000"        # run as moose, not root
+    init: true               # cleans up after the healthcheck
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:2586:80"  # local only; tailscale serve shares it
+    environment:
+      TZ: America/Kentucky/Louisville
+      NTFY_BASE_URL: https://moose-eq.tail915b56.ts.net:2586
+      NTFY_CACHE_FILE: /var/cache/ntfy/cache.db  # keeps recent alerts through restarts
+      NTFY_BEHIND_PROXY: "true"  # tailscale serve sits in front
+    volumes:
+      - /home/moose/homelab/data/ntfy:/var/cache/ntfy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1/v1/health | grep -q true"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
