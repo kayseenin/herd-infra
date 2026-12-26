@@ -11,8 +11,8 @@
 
 services:
   kiwix:
-    # Pinned. 4.0.0 came out Dec 22, 2026; staying on 3.8.2 until it settles.
-    image: ghcr.io/kiwix/kiwix-serve:3.8.2
+    # Pinned. Change the number to update.
+    image: ghcr.io/kiwix/kiwix-serve:4.0.0
     container_name: kiwix
     restart: unless-stopped
     user: "1000:1000"          # run as moose, not root
