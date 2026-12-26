@@ -1,0 +1,133 @@
+# Glance page. Save the file and Glance reloads by itself.
+# Spacing matters in YAML: line new entries up with the ones above them.
+
+server:
+  host: 127.0.0.1     # never 0.0.0.0; tailscale serve shares it
+  port: 8082
+  proxied: true       # tailscale serve sits in front
+
+theme:                # colors are hue, saturation, lightness
+  background-color: 156 45 7      # British racing green, very dark
+  primary-color: 42 55 65         # gold accents
+  positive-color: 145 50 55       # "up"
+  negative-color: 0 70 65         # "down"
+  contrast-multiplier: 1.2
+
+pages:
+  - name: Home
+    columns:
+
+      # ---- Left ----
+      - size: small
+        widgets:
+          - type: weather
+            location: Louisville, Kentucky, United States   # change when you move
+            units: imperial
+            hour-format: 12h
+
+          - type: calendar
+            first-day-of-week: sunday
+
+          - type: server-stats
+            servers:
+              - type: local
+                name: Beelink
+                hide-mountpoints-by-default: true
+                mountpoints:
+                  "/app/config":      # sits on the Beelink's main drive
+                    name: Main drive
+                    hide: false
+
+      # ---- Middle ----
+      - size: full
+        widgets:
+          - type: search
+            search-engine: duckduckgo
+
+          # url = where a click takes you. check-url = what Glance tests.
+          - type: monitor
+            title: Lab
+            cache: 1m
+            sites:
+              - title: Vaultwarden
+                url: https://moose-eq.tail915b56.ts.net/
+                check-url: http://127.0.0.1:8081/alive
+                icon: si:vaultwarden
+              - title: Uptime Kuma
+                url: https://moose-eq.tail915b56.ts.net:3001/
+                check-url: http://127.0.0.1:3001
+                icon: si:uptimekuma
+              - title: Backrest
+                url: https://moose-eq.tail915b56.ts.net:9898/
+                check-url: http://127.0.0.1:9898
+                icon: di:backrest
+              - title: Dockge
+                url: https://moose-eq.tail915b56.ts.net:5001/
+                check-url: http://127.0.0.1:5001
+                icon: di:dockge
+              - title: ntfy
+                url: https://moose-eq.tail915b56.ts.net:2586/
+                check-url: http://127.0.0.1:2586/v1/health
+                icon: si:ntfy
+
+          # Channel ID: on the channel's page, click its description, then
+          # Share channel > Copy channel ID.
+          - type: videos
+            channels:
+              - UCR-DXc1voovS8nhAvccRZhg   # Jeff Geerling
+              - UCsBjURrPoezykLs9EqgamOA   # Fireship
+              - UCB_qr75-ydFVKSF9Dmo6izg   # FORMULA 1
+
+          - type: rss
+            title: News
+            limit: 20
+            collapse-after: 8
+            cache: 1h
+            feeds:
+              - url: https://www.bleepingcomputer.com/feed/
+                title: BleepingComputer
+                limit: 8
+              - url: https://krebsonsecurity.com/feed/
+                title: Krebs on Security
+                limit: 4
+              - url: https://www.healthcareitnews.com/home/feed
+                title: Healthcare IT News
+                limit: 6
+              - url: https://selfh.st/rss/
+                title: selfh.st
+                limit: 3
+
+      # ---- Right ----
+      - size: small
+        widgets:
+          - type: bookmarks
+            groups:
+              - title: Lab
+                links:
+                  - title: herd-infra on GitHub
+                    url: https://github.com/kayseenin/herd-infra
+                  - title: Tailscale admin
+                    url: https://login.tailscale.com/admin/machines
+                  - title: Slate 7 router
+                    url: http://192.168.8.1
+              - title: Everyday
+                links:
+                  - title: Claude
+                    url: https://claude.ai
+                  - title: Gmail
+                    url: https://mail.google.com
+                  - title: YouTube
+                    url: https://www.youtube.com
+
+          # New versions of the apps pinned in this repo.
+          - type: releases
+            title: App updates
+            cache: 12h
+            collapse-after: 6
+            repositories:
+              - dani-garcia/vaultwarden
+              - garethgeorge/backrest
+              - binwiederhier/ntfy
+              - louislam/uptime-kuma
+              - louislam/dockge
+              - glanceapp/glance

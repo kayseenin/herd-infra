@@ -1,0 +1,30 @@
+# =============================================================================
+# Glance — the lab's front page: service status, links, weather, news, videos
+#   Lives at: ~/homelab/stacks/glance/compose.yaml
+#   URL:      https://moose-eq.tail915b56.ts.net:8082/  (tailnet only)
+#   Page:     config/glance.yml (edit this to change what's on the page)
+#   Data:     none. The page file is in git, so git is the backup.
+# =============================================================================
+
+services:
+  glance:
+    # Pinned, because the project is still below version 1.0 and an update can
+    # change how the page file works. The page itself lists new releases.
+    image: glanceapp/glance:v0.8.9
+    container_name: glance
+    restart: unless-stopped
+    user: "1000:1000"          # run as moose, not root
+
+    # Host networking, for the same reason as Uptime Kuma: the other apps only
+    # listen on 127.0.0.1, and Glance needs to reach them to show their status.
+    # The address it listens on (127.0.0.1:8082) is set in config/glance.yml.
+    network_mode: host
+
+    environment:
+      - TZ=America/Kentucky/Louisville
+
+    volumes:
+      # :ro = Glance can read the page file but never change it.
+      # The Docker socket is NOT mounted on purpose: it would give a web page
+      # root-level control of the Beelink. Status checks don't need it.
+      - ./config:/app/config:ro

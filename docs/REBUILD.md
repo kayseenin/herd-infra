@@ -52,8 +52,8 @@ crontab -l
 sudo ufw status verbose
 scripts/backup-health.sh
 ```
-- Five containers: dockge, vaultwarden, uptime-kuma, ntfy, backrest. Every port starts with `127.0.0.1`.
-- Five addresses in `tailscale serve status`: 443, 2586, 3001, 5001, 9898.
+- Six containers: dockge, vaultwarden, uptime-kuma, ntfy, glance, backrest. Every port starts with `127.0.0.1`.
+- Six addresses in `tailscale serve status`: 443, 2586, 3001, 5001, 8082, 9898.
 - Two cron jobs.
 - Log in to Vaultwarden, then click **Backup Now** in Backrest and watch it finish.
 - The Timeshift check says `down` until step 7 is done.

@@ -213,6 +213,7 @@ start_service infra/dockge         5001          5001
 start_service stacks/vaultwarden   443           8081
 start_service stacks/uptime-kuma   3001          3001
 start_service stacks/ntfy          2586          2586
+start_service stacks/glance        8082          8082
 
 # Backrest mounts the Mini key and the known_hosts file. If either is missing,
 # Docker would create a FOLDER with that name, so check first.
