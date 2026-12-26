@@ -1,191 +1,286 @@
-# Glance page. Save the file and Glance reloads by itself.
+# Glance pages. Save the file and Glance reloads by itself (after a git pull,
+# run: docker restart glance).
 # Spacing matters in YAML: line new entries up with the ones above them.
+#
+#   Colors, fonts and boxes   ../assets/lab.css
+#   News topics and apps      ../front-page.json  (gathered each morning by
+#                             scripts/front-page.py)
 
 server:
   host: 127.0.0.1     # never 0.0.0.0; tailscale serve shares it
   port: 8082
   proxied: true       # tailscale serve sits in front
+  assets-path: /app/assets
 
-theme:                # colors are hue, saturation, lightness
-  background-color: 156 45 7      # British racing green, very dark
-  primary-color: 42 55 65         # gold accents
-  positive-color: 145 50 55       # "up"
-  negative-color: 0 70 65         # "down"
-  contrast-multiplier: 1.2
+branding:
+  hide-footer: true
+
+theme:                # most colors are set in assets/lab.css
+  background-color: 154 44 7
+  primary-color: 42 66 67
+  positive-color: 146 46 57
+  negative-color: 6 79 70
+  custom-css-file: /assets/lab.css
+  disable-picker: true
 
 pages:
+  # =========================================================== Home
   - name: Home
+    head-widgets:
+      # What's due, from the My 2027 board.
+      - type: custom-api
+        frameless: true
+        hide-header: true
+        cache: 1m
+        url: http://127.0.0.1:8027/api/summary?names=1
+        template: |
+          {{ $late := .JSON.Int "overdue" }}{{ $today := .JSON.Int "dueToday" }}{{ $n := add $late $today }}
+          <section class="lab due">
+            <div class="due-n{{ if gt $n 9 }} wide{{ end }}">{{ $n }}</div>
+            <div class="due-main">
+              {{ if eq $n 0 }}
+                <h2 class="lab-title">Nothing due today</h2>
+                <p class="lab-sub">{{ .JSON.Int "openTodos" }} things are open on your board.</p>
+              {{ else }}
+                <h2 class="lab-title">{{ if gt $late 0 }}{{ if gt $today 0 }}Due now{{ else }}Past due{{ end }}{{ else }}Due today{{ end }}</h2>
+                {{ range $i, $t := .JSON.Array "lateNames" }}{{ if lt $i 2 }}<p class="lab-sub"><span class="due-late">Past due:</span> {{ $t.String "" }}</p>{{ end }}{{ end }}
+                {{ range $i, $t := .JSON.Array "dueNames" }}{{ if lt $i 2 }}<p class="lab-sub">{{ $t.String "" }}</p>{{ end }}{{ end }}
+              {{ end }}
+            </div>
+            <a class="due-go" href="/my-2027">Open My 2027</a>
+          </section>
+      # Search. Each choice below is just the start of that site's search address.
+      - type: custom-api
+        frameless: true
+        hide-header: true
+        cache: 24h
+        template: |
+          <form class="lab find" onsubmit="event.preventDefault();var q=this.elements.q.value.trim();if(q)window.open(this.elements.where.value+encodeURIComponent(q),'_blank','noopener')">
+            <input type="text" name="q" aria-label="Search" placeholder="Search" autocomplete="off">
+            <div class="find-where">
+              <label><input type="radio" name="where" value="https://duckduckgo.com/?q=" checked>Web</label>
+              <label><input type="radio" name="where" value="https://moose-eq.tail915b56.ts.net:8083/search?pattern=">Offline library</label>
+              <label><input type="radio" name="where" value="https://www.youtube.com/results?search_query=">YouTube</label>
+              <label><input type="radio" name="where" value="https://www.reddit.com/search/?q=">Reddit</label>
+              <label><input type="radio" name="where" value="https://github.com/search?q=">GitHub</label>
+            </div>
+          </form>
     columns:
-
-      # ---- Left ----
       - size: small
         widgets:
           - type: weather
+            title: Louisville
             location: Louisville, Kentucky, United States   # change when you move
+            hide-location: true
             units: imperial
             hour-format: 12h
-
           - type: calendar
             first-day-of-week: sunday
-
-          - type: server-stats
-            servers:
-              - type: local
-                name: Beelink
-                hide-mountpoints-by-default: true
-                mountpoints:
-                  "/app/config":      # sits on the Beelink's main drive
-                    name: Main drive
-                    hide: false
-
-      # ---- Middle ----
-      - size: full
-        widgets:
-          - type: search
-            search-engine: duckduckgo
-
-          # url = where a click takes you. check-url = what Glance tests.
-          - type: monitor
-            title: Lab
-            cache: 1m
-            sites:
-              - title: Vaultwarden
-                url: https://moose-eq.tail915b56.ts.net/
-                check-url: http://127.0.0.1:8081/alive
-                icon: si:vaultwarden
-              - title: Uptime Kuma
-                url: https://moose-eq.tail915b56.ts.net:3001/
-                check-url: http://127.0.0.1:3001
-                icon: si:uptimekuma
-              - title: Backrest
-                url: https://moose-eq.tail915b56.ts.net:9898/
-                check-url: http://127.0.0.1:9898
-                icon: di:backrest
-              - title: Dockge
-                url: https://moose-eq.tail915b56.ts.net:5001/
-                check-url: http://127.0.0.1:5001
-                icon: di:dockge
-              - title: ntfy
-                url: https://moose-eq.tail915b56.ts.net:2586/
-                check-url: http://127.0.0.1:2586/v1/health
-                icon: si:ntfy
-              - title: My 2027
-                url: https://moose-eq.tail915b56.ts.net:8027/
-                check-url: http://127.0.0.1:8027/healthz
-                icon: mdi:calendar-check
-              - title: Kiwix
-                url: https://moose-eq.tail915b56.ts.net:8083/
-                check-url: http://127.0.0.1:8083
-                icon: si:kiwix
-              - title: Open WebUI
-                url: https://moose-eq.tail915b56.ts.net:8084/
-                check-url: http://127.0.0.1:8084/health
-                icon: di:open-webui
-              - title: Ollama (Mini)
-                url: https://moose-eq.tail915b56.ts.net:8084/
-                check-url: http://100.115.30.18:11434
-                icon: si:ollama
-
-          # Channel ID: on the channel's page, click its description, then
-          # Share channel > Copy channel ID.
-          - type: videos
-            channels:
-              - UCR-DXc1voovS8nhAvccRZhg   # Jeff Geerling
-              - UCsBjURrPoezykLs9EqgamOA   # Fireship
-              - UCB_qr75-ydFVKSF9Dmo6izg   # FORMULA 1
-
-          - type: rss
-            title: News
-            limit: 20
-            collapse-after: 8
-            cache: 1h
-            feeds:
-              - url: https://www.bleepingcomputer.com/feed/
-                title: BleepingComputer
-                limit: 8
-              - url: https://krebsonsecurity.com/feed/
-                title: Krebs on Security
-                limit: 4
-              - url: https://www.hipaajournal.com/feed/
-                title: HIPAA Journal
-                limit: 3
-              - url: https://www.healthcaredive.com/feeds/news/
-                title: Healthcare Dive
-                limit: 3
-              - url: https://selfh.st/rss/
-                title: selfh.st
-                limit: 3
-
-      # ---- Right ----
-      - size: small
-        widgets:
-          # Reads the counts and names of what's due from the My 2027 board.
-          - type: custom-api
-            title: My 2027
-            title-url: https://moose-eq.tail915b56.ts.net:8027/
-            cache: 1m
-            url: http://127.0.0.1:8027/api/summary?names=1
-            template: |
-              <div class="flex justify-between text-center">
-                <div>
-                  <div class="color-highlight size-h3">{{ .JSON.Int "dueToday" }}</div>
-                  <div class="size-h6">DUE TODAY</div>
-                </div>
-                <div>
-                  <div class="{{ if gt (.JSON.Int "overdue") 0 }}color-negative{{ else }}color-highlight{{ end }} size-h3">{{ .JSON.Int "overdue" }}</div>
-                  <div class="size-h6">PAST DUE</div>
-                </div>
-                <div>
-                  <div class="color-highlight size-h3">{{ .JSON.Int "openTodos" }}</div>
-                  <div class="size-h6">OPEN</div>
-                </div>
-              </div>
-              <ul class="list list-gap-10 margin-top-15 collapsible-container" data-collapse-after="6">
-              {{ range .JSON.Array "lateNames" }}
-                <li class="color-negative text-truncate">{{ .String "" }}</li>
-              {{ end }}
-              {{ range .JSON.Array "dueNames" }}
-                <li class="color-highlight text-truncate">{{ .String "" }}</li>
-              {{ end }}
-              </ul>
-              {{ if and (eq (.JSON.Int "dueToday") 0) (eq (.JSON.Int "overdue") 0) }}
-                <p class="margin-top-15">Nothing due today.</p>
-              {{ end }}
-
           - type: bookmarks
+            title: Shortcuts
             groups:
-              - title: Lab
-                links:
+              - links:
+                  - title: Claude
+                    url: https://claude.ai
+                  - title: Gmail
+                    url: https://mail.google.com
                   - title: herd-infra on GitHub
                     url: https://github.com/kayseenin/herd-infra
                   - title: Tailscale admin
                     url: https://login.tailscale.com/admin/machines
                   - title: Slate 7 router
                     url: http://192.168.8.1
-              - title: Everyday
-                links:
-                  - title: Claude
-                    url: https://claude.ai
-                  - title: Gmail
-                    url: https://mail.google.com
-                  - title: YouTube
-                    url: https://www.youtube.com
 
-          # New versions of the apps pinned in this repo.
-          - type: releases
-            title: App updates
-            cache: 12h
-            collapse-after: 6
-            repositories:
-              - dani-garcia/vaultwarden
-              - garethgeorge/backrest
-              - binwiederhier/ntfy
-              - louislam/uptime-kuma
-              - louislam/dockge
-              - glanceapp/glance
-              - open-webui/open-webui
+      - size: full
+        widgets:
+          - type: custom-api
+            frameless: true
+            hide-header: true
+            cache: 5m
+            url: http://127.0.0.1:8082/assets/live/news.json
+            template: |
+              <section class="lab lab-panel">
+                <div class="lab-head"><h2>Top stories</h2><a class="lab-link" href="/news">All news</a></div>
+                {{ range .JSON.Array "top" }}
+                <a class="story" href="{{ .String "url" }}" target="_blank" rel="noreferrer"><b>{{ .String "title" }}</b><span>{{ .String "from" }}</span></a>
+                {{ end }}
+              </section>
 
-  # The whole board, usable right here in its own tab.
+      - size: small
+        widgets:
+          # Lists only what's down. All quiet = everything is up.
+          - type: monitor
+            title: Services
+            title-url: /services
+            style: compact
+            show-failing-only: true
+            cache: 1m
+            sites: &sites
+              - title: Vaultwarden
+                url: https://moose-eq.tail915b56.ts.net/
+                check-url: http://127.0.0.1:8081/alive
+                icon: si:vaultwarden
+              - title: My 2027
+                url: https://moose-eq.tail915b56.ts.net:8027/
+                check-url: http://127.0.0.1:8027/healthz
+                icon: mdi:calendar-check
+              - title: Open WebUI
+                url: https://moose-eq.tail915b56.ts.net:8084/
+                check-url: http://127.0.0.1:8084/health
+                icon: di:open-webui
+              - title: Kiwix
+                url: https://moose-eq.tail915b56.ts.net:8083/
+                check-url: http://127.0.0.1:8083
+                icon: si:kiwix
+              - title: Backrest
+                url: https://moose-eq.tail915b56.ts.net:9898/
+                check-url: http://127.0.0.1:9898
+                icon: di:backrest
+              - title: Uptime Kuma
+                url: https://moose-eq.tail915b56.ts.net:3001/
+                check-url: http://127.0.0.1:3001
+                icon: si:uptimekuma
+              - title: ntfy
+                url: https://moose-eq.tail915b56.ts.net:2586/
+                check-url: http://127.0.0.1:2586/v1/health
+                icon: si:ntfy
+              - title: Dockge
+                url: https://moose-eq.tail915b56.ts.net:5001/
+                check-url: http://127.0.0.1:5001
+                icon: di:dockge
+              - title: Ollama (Mini)
+                url: https://moose-eq.tail915b56.ts.net:8084/
+                check-url: http://100.115.30.18:11434
+                icon: si:ollama
+          - type: custom-api
+            frameless: true
+            hide-header: true
+            cache: 5m
+            url: http://127.0.0.1:8082/assets/live/services.json
+            template: |
+              <section class="lab lab-panel">
+                <div class="lab-head"><h2>App updates</h2><a class="lab-link" href="/services">Details</a></div>
+                {{ $holes := len (.JSON.Array "holes") }}{{ $up := .JSON.Int "updates" }}
+                {{ if gt $holes 0 }}<p class="flag"><b>{{ $holes }} known security {{ if eq $holes 1 }}hole{{ else }}holes{{ end }}</b> in what you're running.</p>
+                {{ else }}<p>No known security holes.</p>{{ end }}
+                <p style="margin-top:1rem">{{ if eq $up 0 }}Every app is up to date.{{ else if eq $up 1 }}1 app has an update.{{ else }}{{ $up }} apps have updates.{{ end }}</p>
+                {{ range .JSON.Array "failed" }}<p style="margin-top:1rem">Couldn't check {{ .String "" }}.</p>{{ end }}
+                <p style="margin-top:1rem">Checked {{ .JSON.String "checked" }}</p>
+              </section>
+          - type: server-stats
+            title: Beelink
+            servers:
+              - type: local
+                name: moose-eq
+                hide-mountpoints-by-default: true
+                mountpoints:
+                  "/app/config":      # sits on the Beelink's main drive
+                    name: Main drive
+                    hide: false
+
+  # =========================================================== Services
+  - name: Services
+    head-widgets:
+      - type: custom-api
+        frameless: true
+        hide-header: true
+        cache: 5m
+        url: http://127.0.0.1:8082/assets/live/services.json
+        template: |
+          <div class="lab">
+            <h2 class="lab-title" style="margin-bottom:2rem">Services</h2>
+            {{ range .JSON.Array "holes" }}
+            <section class="hole{{ if or (eq (.String "severity") "critical") (eq (.String "severity") "high") }} is-serious{{ end }}">
+              <div><h2>{{ .String "app" }} {{ .String "version" }} has a known hole, rated {{ .String "severity" }}</h2>
+              <p>{{ .String "summary" }}. {{ if .String "fixed" }}Fixed in {{ .String "fixed" }}.{{ else }}No fix listed yet.{{ end }}</p></div>
+              {{ if .String "link" }}<a href="{{ .String "link" }}" target="_blank" rel="noreferrer">Read about it</a>{{ end }}
+            </section>
+            {{ end }}
+          </div>
+    columns:
+      - size: full
+        widgets:
+          - type: monitor
+            css-class: tiles
+            hide-header: true
+            cache: 1m
+            sites: *sites
+          - type: custom-api
+            frameless: true
+            hide-header: true
+            cache: 5m
+            url: http://127.0.0.1:8082/assets/live/services.json
+            template: |
+              <section class="lab lab-panel">
+                <div class="lab-head"><h2>Versions and updates</h2><span>Checked {{ .JSON.String "checked" }}</span></div>
+                <div class="apps">
+                {{ range .JSON.Array "apps" }}
+                  <div class="app"><b>{{ .String "name" }}</b><span>{{ .String "version" }}</span><span>{{ .String "what" }}</span>
+                  <span class="is-{{ .String "level" }}">{{ if .String "link" }}<a href="{{ .String "link" }}" target="_blank" rel="noreferrer">{{ .String "note" }}</a>{{ else }}{{ .String "note" }}{{ end }}</span></div>
+                {{ end }}
+                </div>
+                {{ range .JSON.Array "unsure" }}<p class="lab-end">Couldn't tell if this affects you: <a class="lab-link" href="{{ .String "link" }}" target="_blank" rel="noreferrer">{{ .String "app" }}, {{ .String "summary" }}</a></p>{{ end }}
+                <p class="lab-end">Checked every morning against each project's own security notices. Serious ones also go to your phone.</p>
+              </section>
+
+  # =========================================================== News
+  - name: News
+    head-widgets: []
+    columns:
+      - size: full
+        widgets:
+          - type: custom-api
+            frameless: true
+            hide-header: true
+            cache: 5m
+            url: http://127.0.0.1:8082/assets/live/news.json
+            template: |
+              <div class="lab">
+                <h2 class="lab-title">Today's news, {{ .JSON.Int "news.count" }} stories</h2>
+                <p class="lab-sub">Three per topic from news sites and your subreddits. Then you're done.</p>
+                <div class="topics">
+                {{ range .JSON.Array "news.topics" }}
+                  <section class="lab-panel"><div class="lab-head"><h2>{{ .String "name" }}</h2></div>
+                  {{ range .Array "items" }}<a class="story" href="{{ .String "url" }}" target="_blank" rel="noreferrer"><b>{{ .String "title" }}</b><span>{{ .String "from" }}</span></a>{{ else }}<p>No stories today.</p>{{ end }}
+                  </section>
+                {{ end }}
+                </div>
+                <p class="lab-end">That's everything. Gathered {{ .JSON.String "updated" }}; the next batch comes tomorrow morning.</p>
+              </div>
+
+  # =========================================================== Off the clock
+  - name: Off the clock
+    columns:
+      - size: full
+        widgets:
+          - type: custom-api
+            frameless: true
+            hide-header: true
+            cache: 5m
+            url: http://127.0.0.1:8082/assets/live/news.json
+            template: |
+              <div class="lab">
+                <h2 class="lab-title">Off the clock</h2>
+                <p class="lab-sub">Just the real news from the fun side.</p>
+                <div class="topics topics-2">
+                {{ range .JSON.Array "off.topics" }}
+                  <section class="lab-panel"><div class="lab-head"><h2>{{ .String "name" }}</h2></div>
+                  {{ range .Array "items" }}<a class="story" href="{{ .String "url" }}" target="_blank" rel="noreferrer"><b>{{ .String "title" }}</b><span>{{ .String "from" }}</span></a>{{ else }}<p>No stories today.</p>{{ end }}
+                  </section>
+                {{ end }}
+                </div>
+              </div>
+          # Channel ID: on the channel's page, click its description, then
+          # Share channel > Copy channel ID.
+          - type: videos
+            title: New videos
+            limit: 8
+            channels:
+              - UCR-DXc1voovS8nhAvccRZhg   # Jeff Geerling
+              - UCsBjURrPoezykLs9EqgamOA   # Fireship
+              - UCB_qr75-ydFVKSF9Dmo6izg   # FORMULA 1
+
+  # =========================================================== My 2027
   - name: My 2027
     columns:
       - size: full

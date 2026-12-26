@@ -1,0 +1,82 @@
+{
+  "news": [
+    {
+      "name": "Security",
+      "sites": [
+        {"name": "BleepingComputer", "url": "https://www.bleepingcomputer.com/feed/"},
+        {"name": "Krebs on Security", "url": "https://krebsonsecurity.com/feed/", "days": 10}
+      ],
+      "reddit": ["cybersecurity", "InfoSecNews", "privacy", "sysadmin"]
+    },
+    {
+      "name": "Homelab",
+      "sites": [
+        {"name": "selfh.st", "url": "https://selfh.st/rss/", "days": 7}
+      ],
+      "reddit": ["selfhosted", "homelab", "Tailscale", "minilab"]
+    },
+    {
+      "name": "AI",
+      "reddit": ["ClaudeAI", "LocalLLaMA", "singularity"]
+    },
+    {
+      "name": "Healthcare and work",
+      "sites": [
+        {"name": "HIPAA Journal", "url": "https://www.hipaajournal.com/feed/", "days": 7},
+        {"name": "Healthcare Dive", "url": "https://www.healthcaredive.com/feeds/news/", "days": 7}
+      ],
+      "reddit": ["SurgicalTech", "VeteransBenefits", "WGUCyberSecurity"]
+    },
+    {
+      "name": "Tech and science",
+      "sites": [
+        {"name": "MIT Technology Review", "url": "https://www.technologyreview.com/feed/"}
+      ],
+      "reddit": ["technology", "gadgets", "hardware", "linux", "science", "space"]
+    },
+    {
+      "name": "World and local",
+      "sites": [
+        {"name": "NPR", "url": "https://feeds.npr.org/1001/rss.xml"},
+        {"name": "Louisville Public Media", "url": "https://www.lpm.org/news.rss"}
+      ],
+      "reddit": ["Louisville", "florida", "news", "worldnews", "UpliftingNews", "TropicalWeather"]
+    }
+  ],
+  "off": [
+    {
+      "name": "F1 and cars",
+      "sites": [
+        {"name": "Autosport", "url": "https://www.autosport.com/rss/f1/news/"}
+      ],
+      "reddit": ["formula1", "F1Technical", "cars", "ToyotaTundra"]
+    },
+    {
+      "name": "Sports",
+      "sites": [
+        {"name": "ESPN", "url": "https://www.espn.com/espn/rss/nfl/news"}
+      ],
+      "reddit": ["GreenBayPackers", "FloridaGators", "nfl", "CFB", "Brewers"]
+    },
+    {
+      "name": "Gaming",
+      "reddit": ["GamingLeaksAndRumours", "SteamDeck", "PS5", "GTA6"]
+    },
+    {
+      "name": "Movies and TV",
+      "reddit": ["movies", "television", "boxoffice"]
+    }
+  ],
+  "services": [
+    {"name": "Vaultwarden", "what": "Passwords", "url": "https://moose-eq.tail915b56.ts.net/", "container": "vaultwarden", "repo": "dani-garcia/vaultwarden"},
+    {"name": "My 2027", "what": "Your year planner", "url": "https://moose-eq.tail915b56.ts.net:8027/"},
+    {"name": "Open WebUI", "what": "Private AI chat", "url": "https://moose-eq.tail915b56.ts.net:8084/", "container": "open-webui", "repo": "open-webui/open-webui"},
+    {"name": "Kiwix", "what": "Offline Wikipedia and more", "url": "https://moose-eq.tail915b56.ts.net:8083/", "container": "kiwix", "repo": "kiwix/kiwix-tools"},
+    {"name": "Backrest", "what": "Nightly backups", "url": "https://moose-eq.tail915b56.ts.net:9898/", "container": "backrest", "repo": "garethgeorge/backrest"},
+    {"name": "Uptime Kuma", "what": "Watches everything", "url": "https://moose-eq.tail915b56.ts.net:3001/", "container": "uptime-kuma", "repo": "louislam/uptime-kuma", "package": "/app/package.json"},
+    {"name": "ntfy", "what": "Phone alerts", "url": "https://moose-eq.tail915b56.ts.net:2586/", "container": "ntfy", "repo": "binwiederhier/ntfy"},
+    {"name": "Dockge", "what": "Starts and stops apps", "url": "https://moose-eq.tail915b56.ts.net:5001/", "container": "dockge", "repo": "louislam/dockge", "package": "/app/package.json"},
+    {"name": "Glance", "what": "This page", "url": "https://moose-eq.tail915b56.ts.net:8082/", "container": "glance", "repo": "glanceapp/glance"},
+    {"name": "Ollama", "what": "AI models on the Mini", "url": "https://moose-eq.tail915b56.ts.net:8084/", "repo": "ollama/ollama", "version_url": "http://100.115.30.18:11434/api/version"}
+  ]
+}

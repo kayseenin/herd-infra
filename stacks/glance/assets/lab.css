@@ -1,0 +1,104 @@
+/* The lab's look: British racing green, gold for anything you can press, Barlow type.
+   My 2027 uses the same colors in stacks/my-2027/theme/lab.css. Change both together. */
+@font-face { font-family: Barlow; font-weight: 400; font-display: swap; src: url(fonts/barlow-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Barlow; font-weight: 500; font-display: swap; src: url(fonts/barlow-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: Barlow; font-weight: 600 700; font-display: swap; src: url(fonts/barlow-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; font-display: swap; src: url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; font-display: swap; src: url(fonts/barlow-condensed-latin-700-normal.woff2) format("woff2"); }
+
+:root {
+  --ground: #0a1a13; --panel: #10241b; --line: #1f3d2f; --line-2: #3a5f4c;
+  --ink: #eaf2ec; --ink-2: #c4d6cb; --ink-3: #a3bdaf;
+  --gold: #e3c274; --good: #5fc48a; --bad: #ef8377; --racing: #004b2c; --cream: #f6f1e2;
+  --title: "Barlow Condensed", "Arial Narrow", sans-serif;
+  /* Glance's own names, pointed at the colors above */
+  --color-background: var(--ground); --color-widget-background: var(--panel); --color-widget-content-border: var(--panel);
+  --color-separator: var(--line); --color-primary: var(--gold); --color-positive: var(--good); --color-negative: var(--bad);
+  --color-text-highlight: var(--ink); --color-text-paragraph: var(--ink-2); --color-text-base: var(--ink-3); --color-text-base-muted: var(--ink-3); --color-text-subdue: #86a294;
+  --border-radius: 10px; --widget-gap: 20px; --widget-content-vertical-padding: 20px; --widget-content-horizontal-padding: 22px;
+  --font-size-h1: 2.4rem; --font-size-h2: 2rem; --font-size-h3: 1.7rem; --font-size-h4: 1.6rem; --font-size-base: 1.6rem; --font-size-h5: 1.5rem; --font-size-h6: 1.4rem;
+}
+body, button, input { font-family: Barlow, system-ui, sans-serif; }
+.widget-content:not(.widget-content-frameless), .widget-content-frame { box-shadow: none; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+/* Tabs */
+.header-container { margin-top: 0; --header-height: 6.4rem; --header-items-gap: .6rem; }
+.header.widget-content-frame { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding-inline: 0; }
+.header .logo { display: none; }
+.desktop-navigation { align-items: center; }
+.desktop-navigation .nav-item { display: flex; align-items: center; height: 4.4rem; padding: 0 1.4rem; border: 0; border-radius: 6px; font-size: 1.6rem; font-weight: 500; color: var(--ink); }
+.desktop-navigation .nav-item-text { margin: 0; }
+.desktop-navigation .nav-item.nav-item-current { background: var(--gold); color: var(--ground); font-weight: 600; }
+
+/* Box titles sit inside their box, in sentence case */
+.widget-header { margin: 0 0 1.2rem; padding: 0; }
+.widget-header h2 { font: 600 2.4rem/1.1 var(--title); color: var(--ink); text-transform: none; }
+.widget-header .uppercase { text-transform: none; }
+.widget:has(> .widget-header) { background: var(--panel); border-radius: 10px; padding: 2rem 2.2rem; }
+.widget:has(> .widget-header) > .widget-content { background: none; border: 0; padding: 0; }
+.widget-type-videos:has(> .widget-header) { background: none; padding: 0; }
+
+.lab { font-size: 1.6rem; line-height: 1.45; color: var(--ink-3); }
+.lab a { color: inherit; }
+.lab-title { font: 700 4rem/1.05 var(--title); color: var(--ink); }
+.lab-sub { margin-top: .8rem; font-size: 1.7rem; color: var(--ink-2); }
+.lab-link { color: var(--gold) !important; font-weight: 500; }
+.lab-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1.2rem; margin-bottom: 1.2rem; }
+.lab-head h2 { font: 600 2.4rem/1.1 var(--title); color: var(--ink); }
+.lab-panel { background: var(--panel); border-radius: 10px; padding: 2rem 2.2rem; min-width: 0; }
+
+/* What's due */
+.due { display: flex; flex-wrap: wrap; align-items: center; gap: 2.4rem 2.8rem; padding: 2.4rem 2.8rem; border-radius: 10px; background: var(--racing); }
+.due-n { flex: none; display: grid; place-items: center; width: 11.2rem; height: 11.2rem; border-radius: 50%; background: var(--cream); color: var(--ground); font: 700 8.4rem/1 var(--title); }
+.due-n.wide { font-size: 6.4rem; }
+.due-main { flex: 1 1 32rem; min-width: 0; }
+.due-main .lab-sub { color: #d5e6db; }
+.due-late { color: #ffc2b8; font-weight: 600; }
+.due-go { padding: 1.3rem 2rem; border-radius: 6px; background: var(--cream); color: var(--ground) !important; font-weight: 600; }
+
+/* Search */
+.find { display: flex; flex-wrap: wrap; gap: 1rem 1.4rem; align-items: center; margin-top: 0; }
+.find input[type=text] { flex: 1 1 32rem; min-width: 0; height: 4.8rem; padding: 0 1.6rem; font-size: 1.6rem; color: var(--ink); background: var(--panel); border: 1px solid var(--line-2); border-radius: 6px; }
+.find input::placeholder { color: var(--ink-3); }
+.find-where { display: flex; flex-wrap: wrap; gap: .6rem; }
+.find-where label { position: relative; display: flex; align-items: center; height: 4.4rem; padding: 0 1.4rem; border: 1px solid var(--line-2); border-radius: 6px; background: var(--panel); color: var(--ink); font-weight: 500; cursor: pointer; }
+.find-where input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.find-where label:has(:checked) { background: var(--gold); border-color: var(--gold); color: var(--ground); }
+.find-where label:has(:focus-visible) { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+/* Stories */
+.story { display: block; padding: 1.3rem 0; border-top: 1px solid var(--line); }
+.story:last-child { padding-bottom: 0; }
+.story b { display: block; font-weight: 500; line-height: 1.35; color: var(--ink); overflow-wrap: anywhere; }
+.story:hover b { color: var(--gold); }
+.story span { display: block; margin-top: .3rem; font-size: 1.4rem; color: var(--ink-3); }
+.topics { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 36rem), 1fr)); gap: 2rem; align-items: start; margin-top: 2rem; }
+.topics-2 { grid-template-columns: repeat(auto-fill, minmax(min(100%, 46rem), 1fr)); }
+.lab-end { margin-top: 2rem; color: var(--ink-3); }
+
+/* Services */
+.hole { display: flex; flex-wrap: wrap; align-items: center; gap: 1.2rem 2.4rem; margin-bottom: 1.2rem; padding: 2rem 2.2rem; border-radius: 10px; background: #43301a; color: #f6dca4; }
+.hole.is-serious { background: #4a1f1a; color: #ffd0c8; }
+.hole div { flex: 1 1 36rem; min-width: 0; }
+.hole h2 { font: 600 2.6rem/1.1 var(--title); color: #fff3d6; }
+.hole p { margin-top: .5rem; overflow-wrap: anywhere; }
+.hole a { padding: 1.2rem 2rem; border-radius: 6px; background: #f6dca4; color: #2a1d0c; font-weight: 600; }
+.flag { margin-top: 1.4rem; padding: 1.2rem 1.4rem; border-radius: 6px; background: #43301a; color: #f6dca4; }
+.apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 32rem), 1fr)); gap: 0 3.2rem; }
+.app { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .2rem 1.2rem; padding: 1.2rem 0; border-top: 1px solid var(--line); }
+.app > :nth-child(even) { text-align: right; }
+.app b { font-weight: 600; color: var(--ink); }
+.app .is-update { color: var(--gold); } .app .is-security, .app .is-hole { color: var(--bad); font-weight: 600; }
+.app a { color: inherit; }
+.tiles .dynamic-columns { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr)); gap: 1.6rem; }
+.tiles .monitor-site { position: relative; padding: 1.8rem 2rem !important; border: 0 !important; margin: 0 !important; background: var(--panel); border-radius: 10px; }
+.tiles .monitor-site::before, .tiles .monitor-site::after { display: none !important; }
+.tiles .monitor-site:hover { background: #16301f; }
+.tiles .monitor-site a { font: 600 2.4rem/1.2 var(--title); }
+.tiles .monitor-site a::after { content: ""; position: absolute; inset: 0; }
+.tiles > .widget-content { background: none !important; border: 0; padding: 0 !important; }
+/* My 2027 fills the window */
+.widget-type-iframe .widget-content { border: 0; overflow: hidden; }
+.widget-type-iframe iframe { height: calc(100vh - 12rem) !important; min-height: 60rem; }
+@media (max-width: 550px) { .lab-title { font-size: 3.2rem; } .due { padding: 2rem; gap: 1.6rem; } .due-n { width: 8.4rem; height: 8.4rem; font-size: 6.2rem; } .due-main { flex-basis: 20rem; } }

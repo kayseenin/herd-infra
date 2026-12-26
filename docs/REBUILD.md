@@ -54,7 +54,7 @@ scripts/backup-health.sh
 ```
 - Nine containers: dockge, vaultwarden, uptime-kuma, ntfy, glance, open-webui, my-2027, kiwix (once its files are downloaded), backrest. Every port starts with `127.0.0.1`.
 - Nine addresses in `tailscale serve status`: 443, 2586, 3001, 5001, 8027, 8082, 8083, 8084, 9898.
-- Three cron jobs.
+- Five cron jobs: two database copies, the front page's news and app checks, and the hourly backup check.
 - Log in to Vaultwarden, then click **Backup Now** in Backrest and watch it finish.
 - The Timeshift check says `down` until step 7 is done.
 

@@ -202,7 +202,7 @@ fi
 
 # Make each data folder ourselves so moose owns it. Docker creates missing
 # folders as root, which breaks apps that run as moose (ntfy).
-mkdir -p "$REPO_DIR"/data/{dockge,vaultwarden,uptime-kuma,ntfy,open-webui} \
+mkdir -p "$REPO_DIR"/data/{dockge,vaultwarden,uptime-kuma,ntfy,open-webui,front-page} \
          "$REPO_DIR"/data/backrest/{data,config,cache}
 
 # =============================================================================
@@ -220,6 +220,7 @@ start_service stacks/open-webui    8084          8084
 # a restore or after unpacking my-2027-lab.zip.
 if [[ -f "$REPO_DIR/data/my-2027/server/server.js" ]]; then
   mkdir -p "$REPO_DIR/data/my-2027/board"
+  "$REPO_DIR/scripts/my-2027-theme.py" >/dev/null || warn "My 2027 kept its original look (scripts/my-2027-theme.py)."
   start_service stacks/my-2027     8027          8027
 else
   warn "My 2027 not started: its files aren't in data/my-2027."
@@ -253,6 +254,23 @@ add_cron vaultwarden-db-backup.sh \
 # 2:50 AM: clean copy of the Open WebUI chats.
 add_cron open-webui-db-backup.sh \
   "50 2 * * * $REPO_DIR/scripts/open-webui-db-backup.sh >> $REPO_DIR/data/open-webui-db-backup.log 2>&1"
+
+# 6:10 and 6:20 AM: gather the front page's news, then check every app for
+# updates and known security holes.
+add_cron "front-page.py news" \
+  "10 6 * * * $REPO_DIR/scripts/front-page.py news > $REPO_DIR/data/front-page/news.log 2>&1"
+add_cron "front-page.py services" \
+  "20 6 * * * $REPO_DIR/scripts/front-page.py services > $REPO_DIR/data/front-page/services.log 2>&1"
+# First time only: fill the page now instead of waiting for tomorrow morning.
+for part in news services; do
+  if [[ ! -f "$REPO_DIR/data/front-page/$part.json" ]]; then
+    if "$REPO_DIR/scripts/front-page.py" "$part" > "$REPO_DIR/data/front-page/$part.log" 2>&1; then
+      ok "front page: $part gathered"
+    else
+      warn "Front page $part failed. See data/front-page/$part.log."
+    fi
+  fi
+done
 
 # Hourly: are the backups recent? Needs the Uptime Kuma push addresses.
 if [[ -f "$REPO_DIR/data/backup-health.env" ]]; then

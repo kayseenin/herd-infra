@@ -28,3 +28,7 @@ services:
       # The Docker socket is NOT mounted on purpose: it would give a web page
       # root-level control of the Beelink. Status checks don't need it.
       - ./config:/app/config:ro
+      # The look (lab.css) and its fonts.
+      - ./assets:/app/assets:ro
+      # News and app checks, gathered each morning by scripts/front-page.py.
+      - /home/moose/homelab/data/front-page:/app/assets/live:ro

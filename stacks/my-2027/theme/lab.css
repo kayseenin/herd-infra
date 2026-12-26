@@ -1,0 +1,36 @@
+/* My 2027 in the lab's look. Loaded after the board's own css/app.css, which stays
+   as it was. Colors match stacks/glance/assets/lab.css. Change both together. */
+@font-face { font-family: Barlow; font-weight: 400; font-display: swap; src: url(fonts/barlow-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Barlow; font-weight: 500; font-display: swap; src: url(fonts/barlow-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: Barlow; font-weight: 600 700; font-display: swap; src: url(fonts/barlow-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; font-display: swap; src: url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700 800; font-display: swap; src: url(fonts/barlow-condensed-latin-700-normal.woff2) format("woff2"); }
+
+:root {
+  --bg: #0a1a13; --card: #10241b; --sheet: #142b20; --ink: #eaf2ec; --ink-2: #c4d6cb; --ink-3: #a3bdaf;
+  --line: #1f3d2f; --line-2: #6f9582; --track: #24443a;
+  --accent: #e3c274; --accent-2: #f0d797; --accent-deep: #b8964a; --accent-wash: #1d3a2b; --on-accent: #0a1a13;
+  --amber: #f6b26b; --amber-wash: #43301a; --red: #ef8377; --red-wash: #4a1f1a;
+  --silver: #c4d6cb; --silver-hi: #f6f1e2; --silver-lo: #a3bdaf;
+  --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --text: Barlow, system-ui, sans-serif;
+  --r: 10px; --r-s: 6px;
+}
+h1, h2, h3, .brand-name { letter-spacing: 0 !important; }
+.mark-bg { fill: #f6f1e2; }
+
+/* Done is green; gold is only for things you can press */
+.tick:checked, .box:checked, .hb-day.is-done .hb-dot { background: #5fc48a; border-color: #5fc48a; }
+.proj.is-done .ico:first-child, .log-done .log-ico, .rv-win .ico, .num.is-reached .num-now, .mc.is-ok .mc-state, .mc-live.is-up { color: #5fc48a; }
+.mc.is-ok { border-left-color: #5fc48a; }
+.num.is-reached .num-fill, .yb-fill, .ya-fill, .rv-bar span { background: #5fc48a; }
+.dcell.l1 { background: #1b4a33; } .dcell.l2 { background: #2f7d55; } .dcell.l3 { background: #5fc48a; } .dcell.l4 { background: #b9efd0; }
+
+/* Today's one thing: the same green as the top of the Home page */
+.today.is-set, .today.is-done { --today-ink: #ffffff; --today-soft: #d5e6db; background: #004b2c; color: #fff; padding-left: 18px; box-shadow: none; }
+.today.is-set .today-done, .today.is-done .today-done, .today.is-set .today-done:hover { background: #f6f1e2; color: #0a1a13; }
+.today.is-set .today-done .ico, .today.is-done .today-done .ico { color: #0a1a13; }
+.sheet-box { --card: #1c382a; --line: #2f5341; }
+
+/* Inside Glance, the tab already says My 2027 */
+.framed .brand { display: none; }
