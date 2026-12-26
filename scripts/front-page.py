@@ -4,9 +4,10 @@ front-page.py: gathers what the Glance front page shows.
 
   front-page.py news       picks three stories per topic
   front-page.py services   checks every app for updates and known security holes
+  front-page.py machines   how busy each machine is, and its traffic (from Beszel)
 
-Runs from moose's crontab each morning. It writes news.json and services.json
-into data/front-page/, and Glance reads them from there.
+Runs from moose's crontab: news and services each morning, machines every
+minute. It writes news.json, services.json and machines.json into data/front-page/, and Glance reads them from there.
 
 What to change, and where: topics, news sites and apps are all in
 stacks/glance/front-page.json. You shouldn't need to edit this file.
@@ -17,6 +18,7 @@ import html
 import json
 import os
 import re
+import sqlite3
 import subprocess
 import sys
 import time
@@ -29,6 +31,7 @@ from email.utils import parsedate_to_datetime
 REPO = os.path.realpath(os.path.join(os.path.dirname(os.path.realpath(__file__)), ".."))
 CONFIG = os.environ.get("FRONT_PAGE_CONFIG", os.path.join(REPO, "stacks/glance/front-page.json"))
 OUT = os.environ.get("FRONT_PAGE_OUT", os.path.join(REPO, "data/front-page"))
+BESZEL = os.environ.get("FRONT_PAGE_BESZEL", os.path.join(REPO, "data/beszel/hub/data.db"))
 NTFY = os.environ.get("FRONT_PAGE_NTFY", "http://127.0.0.1:2586/lab-alerts")
 GITHUB = os.environ.get("FRONT_PAGE_GITHUB", "https://api.github.com")
 AGENT = "linux:herd-infra-front-page:1.0 (personal dashboard)"
@@ -307,10 +310,92 @@ def services(cfg):
     save("told.json", told)
 
 
+# ---------------------------------------------------------------- machines
+
+# Beszel keeps fine detail for an hour, then averages. Minutes per record:
+SPANS = {"1m": 1, "10m": 10, "20m": 20, "120m": 120}
+
+
+def size(n, rate=False):
+    for unit in ("B", "KB", "MB", "GB", "TB"):
+        if n < 1000 or unit == "TB":
+            return f"{n:.0f} {unit}" + ("/s" if rate else "") if n >= 10 or unit == "B" else f"{n:.1f} {unit}" + ("/s" if rate else "")
+        n /= 1000
+
+
+def ago(seconds):
+    for name, length in (("day", 86400), ("hour", 3600), ("minute", 60)):
+        n = int(seconds // length)
+        if n:
+            return f"{n} {name}{'s' if n != 1 else ''}"
+    return "under a minute"
+
+
+def traffic(records, now, slots, hours):
+    """Bytes down and up in each slot, oldest first, from the finest records available."""
+    out = []
+    for i in range(slots):
+        end = now - (slots - 1 - i) * hours * 3600
+        start, down, up = end - hours * 3600, 0, 0
+        best = 0
+        for kind, minutes in SPANS.items():
+            # A record is saved at the end of the minutes it covers. Use the kind
+            # that covers most of this slot; when it's close, the finer one wins.
+            hits = [b for k, at, b in records if k == kind and start < at - minutes * 30 <= end]
+            covered = min(len(hits) * minutes, hours * 60)
+            if covered > best * 1.1:
+                best, seconds = covered, covered * 60 / len(hits)
+                down, up = sum(b[1] for b in hits) * seconds, sum(b[0] for b in hits) * seconds
+        out.append((down, up))
+    return out
+
+
+def machines(cfg):
+    db = sqlite3.connect(f"file:{BESZEL}?mode=ro", uri=True, timeout=10)
+    now, out = time.time(), []
+    for key, name, status, info, updated in db.execute("SELECT id, name, status, info, updated FROM systems ORDER BY name"):
+        info = json.loads(info or "{}")
+        records, latest = [], {}
+        for kind, created, stats in db.execute(
+                "SELECT type, created, stats FROM system_stats WHERE system = ? AND type IN ('1m','10m','20m','120m') ORDER BY created", (key,)):
+            stats = json.loads(stats)
+            records.append((kind, when(created).timestamp(), stats.get("b") or [0, 0]))
+            if kind == "1m":
+                latest = stats
+        silent = now - when(updated).timestamp()
+        m = {"name": name, "up": status == "up" and silent < 300}
+        if not info.get("v"):
+            m["note"] = "Its agent isn't set up yet"
+            out.append(m)
+            continue
+        mem, up_down = latest.get("mem") or [0, 0], latest.get("b") or [0, 0]
+        day, week = traffic(records, now, 24, 1), traffic(records, now, 84, 2)
+        top = max([d + u for d, u in day] + [1])
+        m.update({
+            "note": f"Up {ago(info.get('u', 0))}" if m["up"] else f"No word for {ago(silent)}",
+            "cpu": round(info.get("cpu", 0)), "mem": round(info.get("mp", 0)), "disk": round(info.get("dp", 0)),
+            "memText": f"{mem[1] / 2**30:.1f} of {mem[0] / 2**30:.0f} GB",
+            "diskText": f"{latest.get('du', 0):.0f} of {latest.get('d', 0):.0f} GB",
+            "temp": f"{info['dt'] * 9 / 5 + 32:.0f}°F" if info.get("dt") else "",
+            "down": size(up_down[1], True), "send": size(up_down[0], True),
+            "dayDown": size(sum(d for d, _ in day)), "dayUp": size(sum(u for _, u in day)),
+            "weekDown": size(sum(d for d, _ in week)), "weekUp": size(sum(u for _, u in week)),
+            "peak": size(top),
+            # Each bar is one hour: heights are a percent of the busiest hour.
+            "bars": [{"down": round(d / top * 100, 1), "up": round(u / top * 100, 1),
+                      "label": f"{datetime.fromtimestamp(now - (24 - i) * 3600):%-I %p}: {size(d)} down, {size(u)} up"}
+                     for i, (d, u) in enumerate(day)],
+        })
+        out.append(m)
+    db.close()
+    save("machines.json", {"machines": out})
+    say(", ".join(f"{m['name']}: {m['note']}" for m in out) or "No machines yet")
+
+
 if __name__ == "__main__":
-    job = {"news": news, "services": services}.get(sys.argv[1] if len(sys.argv) > 1 else "")
+    job = {"news": news, "services": services, "machines": machines}.get(sys.argv[1] if len(sys.argv) > 1 else "")
     if not job:
-        sys.exit("Use: front-page.py news   or   front-page.py services")
+        sys.exit("Use: front-page.py news, front-page.py services or front-page.py machines")
     os.makedirs(OUT, exist_ok=True)
     say(f"--- {datetime.now():%F %T} {sys.argv[1]} ---")
     with open(CONFIG, encoding="utf-8") as f:

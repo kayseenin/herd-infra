@@ -215,6 +215,8 @@ start_service stacks/uptime-kuma   3001          3001
 start_service stacks/ntfy          2586          2586
 start_service stacks/glance        8082          8082
 start_service stacks/open-webui    8084          8084
+"$REPO_DIR/scripts/beszel-setup.sh" >/dev/null     # makes its keys the first time
+start_service stacks/beszel        8085          8085
 
 # My 2027's program files live in data/ (not in git), so they only exist after
 # a restore or after unpacking my-2027-lab.zip.
@@ -261,6 +263,9 @@ add_cron "front-page.py news" \
   "10 6 * * * $REPO_DIR/scripts/front-page.py news > $REPO_DIR/data/front-page/news.log 2>&1"
 add_cron "front-page.py services" \
   "20 6 * * * $REPO_DIR/scripts/front-page.py services > $REPO_DIR/data/front-page/services.log 2>&1"
+# Every minute: how busy each machine is, for the Machines page.
+add_cron "front-page.py machines" \
+  "* * * * * $REPO_DIR/scripts/front-page.py machines > $REPO_DIR/data/front-page/machines.log 2>&1"
 # First time only: fill the page now instead of waiting for tomorrow morning.
 for part in news services; do
   if [[ ! -f "$REPO_DIR/data/front-page/$part.json" ]]; then

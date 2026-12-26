@@ -52,9 +52,9 @@ crontab -l
 sudo ufw status verbose
 scripts/backup-health.sh
 ```
-- Nine containers: dockge, vaultwarden, uptime-kuma, ntfy, glance, open-webui, my-2027, kiwix (once its files are downloaded), backrest. Every port starts with `127.0.0.1`.
-- Nine addresses in `tailscale serve status`: 443, 2586, 3001, 5001, 8027, 8082, 8083, 8084, 9898.
-- Five cron jobs: two database copies, the front page's news and app checks, and the hourly backup check.
+- Eleven containers: dockge, vaultwarden, uptime-kuma, ntfy, glance, open-webui, beszel, beszel-agent, my-2027, kiwix (once its files are downloaded), backrest. Every port starts with `127.0.0.1`.
+- Ten addresses in `tailscale serve status`: 443, 2586, 3001, 5001, 8027, 8082, 8083, 8084, 8085, 9898.
+- Six cron jobs: two database copies, the front page's news, app checks and machine stats, and the hourly backup check.
 - Log in to Vaultwarden, then click **Backup Now** in Backrest and watch it finish.
 - The Timeshift check says `down` until step 7 is done.
 
@@ -132,6 +132,20 @@ scp scripts/mini/*.sh christopher@100.115.30.18:beelink-watch/
 Then on the Mini: `bash ~/beelink-watch/install.sh`, and subscribe to the topic it prints in the phone's ntfy app (server: ntfy.sh). The topic name is private, so it isn't in this repo.
 
 To stop it: `sudo launchctl bootout system/local.beelink-watch`
+
+## Setting up the Beszel agent on a new Mini
+Puts the Mini on the Machines page. Run `setup.sh` on the Beelink first, then on the Mini:
+```
+ssh moose@moose-eq cat homelab/scripts/mini/install-beszel-agent.sh > ~/install-beszel-agent.sh
+bash ~/install-beszel-agent.sh
+```
+If this is a different Mini, Beszel still remembers the old one: on the
+Beszel website open Settings, Tokens & Fingerprints, and delete the Mac Mini's fingerprint first.
+
+To update Beszel, change the version in `stacks/beszel/compose.yaml` and in the installer
+(with its new checksum), then run the installer on the Mini again.
+
+To stop it: `sudo launchctl bootout system/local.beszel-agent`
 
 ## Setting up local AI on a new Mini
 Install the Ollama app, then download the models:

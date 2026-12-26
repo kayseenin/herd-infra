@@ -98,7 +98,26 @@ body, button, input { font-family: Barlow, system-ui, sans-serif; }
 .tiles .monitor-site a { font: 600 2.4rem/1.2 var(--title); }
 .tiles .monitor-site a::after { content: ""; position: absolute; inset: 0; }
 .tiles > .widget-content { background: none !important; border: 0; padding: 0 !important; }
+/* Machines */
+.is-up { color: var(--good); } .is-down { color: var(--bad); font-weight: 600; }
+.mini { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem 1rem; padding: 1.1rem 0; border-top: 1px solid var(--line); font-size: 1.5rem; }
+.mini:last-child { padding-bottom: 0; }
+.mini b { font-weight: 600; color: var(--ink); } .mini p { flex-basis: 100%; }
+.gauge { display: grid; grid-template-columns: 8rem minmax(4rem, 1fr) 4.6rem 11rem; align-items: center; gap: 1.2rem; padding: .7rem 0; }
+.gauge > i { height: 1rem; border-radius: 5px; background: var(--line); overflow: hidden; }
+.gauge > i > i { display: block; height: 100%; border-radius: 5px; background: var(--good); }
+.gauge b { font: 600 2rem/1 var(--title); color: var(--ink); text-align: right; } .gauge small { font-size: 1.4rem; }
+.net-head { margin: 2.2rem 0 1.2rem; flex-wrap: wrap; } .net-head h3 { font: 600 2rem/1.1 var(--title); color: var(--ink); }
+.net { display: flex; align-items: stretch; gap: 3px; height: 11rem; border-bottom: 1px solid var(--line-2); }
+.net > div { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; }
+.net > div:hover { background: var(--line); }
+.net-down { background: var(--good); } .net-up { background: var(--gold); }
+.net-foot { display: flex; justify-content: space-between; gap: 1rem; margin-top: .6rem; font-size: 1.4rem; }
+.key { display: inline-block; width: 1rem; height: 1rem; margin-right: .6rem; border-radius: 2px; }
+.sums { width: 100%; margin-top: 1.6rem; border-collapse: collapse; } .sums th { font-weight: 500; } .sums th, .sums td + td { text-align: right; }
+.sums td, .sums th { padding: .8rem 0; border-bottom: 1px solid var(--line); } .sums td + td { color: var(--ink); } .sums tr:last-child td { border: 0; padding-bottom: 0; }
+
 /* My 2027 fills the window */
 .widget-type-iframe .widget-content { border: 0; overflow: hidden; }
 .widget-type-iframe iframe { height: calc(100vh - 12rem) !important; min-height: 60rem; }
-@media (max-width: 550px) { .lab-title { font-size: 3.2rem; } .due { padding: 2rem; gap: 1.6rem; } .due-n { width: 8.4rem; height: 8.4rem; font-size: 6.2rem; } .due-main { flex-basis: 20rem; } }
+@media (max-width: 550px) { .gauge { grid-template-columns: 8rem minmax(4rem, 1fr) 4.6rem; } .gauge small { grid-column: 2 / -1; margin-top: -.8rem; } .lab-title { font-size: 3.2rem; } .due { padding: 2rem; gap: 1.6rem; } .due-n { width: 8.4rem; height: 8.4rem; font-size: 6.2rem; } .due-main { flex-basis: 20rem; } }

@@ -30,5 +30,5 @@ services:
       - ./config:/app/config:ro
       # The look (lab.css) and its fonts.
       - ./assets:/app/assets:ro
-      # News and app checks, gathered each morning by scripts/front-page.py.
+      # News, app checks and machine stats, gathered by scripts/front-page.py.
       - /home/moose/homelab/data/front-page:/app/assets/live:ro

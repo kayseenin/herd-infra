@@ -1,0 +1,69 @@
+# =============================================================================
+# Beszel: how busy each machine is, and how much traffic it uses
+#   Lives at: ~/homelab/stacks/beszel/compose.yaml
+#   URL:      https://moose-eq.tail915b56.ts.net:8085/  (tailnet only)
+#   Data:     ~/homelab/data/beszel (history is nice to have, not critical)
+#
+# Two parts: the hub collects and keeps 30 days of history, and a small agent
+# on each machine sends it numbers. The Mini's agent isn't here; it's installed
+# by scripts/mini/install-beszel-agent.sh. Glance's Machines page reads the
+# hub's data file through scripts/front-page.py.
+#
+# Keys and tokens are made by scripts/beszel-setup.sh. Run that first.
+# =============================================================================
+
+services:
+  beszel:
+    image: henrygd/beszel:0.21.2          # keep hub and agent on the same version
+    container_name: beszel
+    restart: unless-stopped
+    user: "1000:1000"                     # run as moose, not root
+
+    ports:
+      # Only reachable from this machine. Shared to the tailnet with:
+      #   sudo tailscale serve --bg --https=8085 http://127.0.0.1:8085
+      - "127.0.0.1:8085:8090"
+
+    env_file:
+      # The first sign-in (email and a random password). Not in git.
+      - /home/moose/homelab/data/beszel/hub.env
+    environment:
+      - APP_URL=https://moose-eq.tail915b56.ts.net:8085
+      # Agents always call the hub. This stops the hub from calling them.
+      - DISABLE_SSH=true
+      - TZ=America/Kentucky/Louisville
+
+    volumes:
+      # config.yml in here is the list of machines. The hub follows it at every
+      # start, so add machines there, not on the website.
+      - /home/moose/homelab/data/beszel/hub:/beszel_data
+
+    healthcheck:
+      test: ["CMD", "/beszel", "health", "--url", "http://localhost:8090"]
+      interval: 120s
+      start_period: 10s
+      timeout: 5s
+
+  beszel-agent:
+    image: henrygd/beszel-agent:0.21.2
+    container_name: beszel-agent
+    restart: unless-stopped
+    user: "1000:1000"
+    # Host networking, so it counts the Beelink's own traffic, not the
+    # container's. It opens no port: it only calls the hub.
+    network_mode: host
+
+    env_file:
+      # HUB_URL, TOKEN and KEY for this machine. Not in git.
+      - /home/moose/homelab/data/beszel/agent.env
+    environment:
+      - DISABLE_SSH=true
+      # Count only real network ports (wired and Wi-Fi). Without this, tailnet
+      # traffic is counted twice: once in the tunnel, once on the wire.
+      - NICS=en*,eth*,wl*
+      # No Docker socket on purpose, so no per-container numbers.
+      - DOCKER_HOST=
+      - SKIP_SYSTEMD=true
+
+    volumes:
+      - /home/moose/homelab/data/beszel/agent:/var/lib/beszel-agent

@@ -148,6 +148,10 @@ pages:
                 url: https://moose-eq.tail915b56.ts.net:5001/
                 check-url: http://127.0.0.1:5001
                 icon: di:dockge
+              - title: Beszel
+                url: https://moose-eq.tail915b56.ts.net:8085/
+                check-url: http://127.0.0.1:8085/api/health
+                icon: di:beszel
               - title: Ollama (Mini)
                 url: https://moose-eq.tail915b56.ts.net:8084/
                 check-url: http://100.115.30.18:11434
@@ -167,16 +171,19 @@ pages:
                 {{ range .JSON.Array "failed" }}<p style="margin-top:1rem">Couldn't check {{ .String "" }}.</p>{{ end }}
                 <p style="margin-top:1rem">Checked {{ .JSON.String "checked" }}</p>
               </section>
-          - type: server-stats
-            title: Beelink
-            servers:
-              - type: local
-                name: moose-eq
-                hide-mountpoints-by-default: true
-                mountpoints:
-                  "/app/config":      # sits on the Beelink's main drive
-                    name: Main drive
-                    hide: false
+          - type: custom-api
+            frameless: true
+            hide-header: true
+            cache: 1m
+            url: http://127.0.0.1:8082/assets/live/machines.json
+            template: |
+              <section class="lab lab-panel">
+                <div class="lab-head"><h2>Machines</h2><a class="lab-link" href="/machines">Details</a></div>
+                {{ range .JSON.Array "machines" }}
+                <div class="mini"><b>{{ .String "name" }}</b><span class="{{ if .Bool "up" }}is-up{{ else }}is-down{{ end }}">{{ .String "note" }}</span>
+                {{ if .Bool "up" }}<p>Processor {{ .Int "cpu" }}%, memory {{ .Int "mem" }}%, drive {{ .Int "disk" }}%</p>{{ end }}</div>
+                {{ end }}
+              </section>
 
   # =========================================================== Services
   - name: Services
@@ -222,6 +229,43 @@ pages:
                 {{ range .JSON.Array "unsure" }}<p class="lab-end">Couldn't tell if this affects you: <a class="lab-link" href="{{ .String "link" }}" target="_blank" rel="noreferrer">{{ .String "app" }}, {{ .String "summary" }}</a></p>{{ end }}
                 <p class="lab-end">Checked every morning against each project's own security notices. Serious ones also go to your phone.</p>
               </section>
+
+  # =========================================================== Machines
+  # Numbers come from Beszel (../../beszel), refreshed every minute.
+  - name: Machines
+    columns:
+      - size: full
+        widgets:
+          - type: custom-api
+            frameless: true
+            hide-header: true
+            cache: 1m
+            url: http://127.0.0.1:8082/assets/live/machines.json
+            template: |
+              <div class="lab">
+                <h2 class="lab-title">Machines</h2>
+                <div class="topics topics-2">
+                {{ range .JSON.Array "machines" }}
+                  <section class="lab-panel">
+                    <div class="lab-head"><h2>{{ .String "name" }}</h2><span class="{{ if .Bool "up" }}is-up{{ else }}is-down{{ end }}">{{ .String "note" }}</span></div>
+                    {{ if .Exists "cpu" }}
+                    <div class="gauge"><span>Processor</span><i><i style="width:{{ .Int "cpu" }}%"></i></i><b>{{ .Int "cpu" }}%</b><small>{{ .String "temp" }}</small></div>
+                    <div class="gauge"><span>Memory</span><i><i style="width:{{ .Int "mem" }}%"></i></i><b>{{ .Int "mem" }}%</b><small>{{ .String "memText" }}</small></div>
+                    <div class="gauge"><span>Drive</span><i><i style="width:{{ .Int "disk" }}%"></i></i><b>{{ .Int "disk" }}%</b><small>{{ .String "diskText" }}</small></div>
+                    <div class="lab-head net-head"><h3>Traffic</h3><span>Now: {{ .String "down" }} down, {{ .String "send" }} up</span></div>
+                    <div class="net" role="img" aria-label="Traffic per hour over the last 24 hours. Busiest hour: {{ .String "peak" }}.">
+                      {{ range .Array "bars" }}<div title="{{ .String "label" }}"><i class="net-up" style="height:{{ .Float "up" }}%"></i><i class="net-down" style="height:{{ .Float "down" }}%"></i></div>{{ end }}
+                    </div>
+                    <div class="net-foot"><span>24 hours ago</span><span>Busiest hour: {{ .String "peak" }}</span><span>Now</span></div>
+                    <table class="sums"><tr><td></td><th><i class="key net-down"></i>Down</th><th><i class="key net-up"></i>Up</th></tr>
+                    <tr><td>Last 24 hours</td><td>{{ .String "dayDown" }}</td><td>{{ .String "dayUp" }}</td></tr>
+                    <tr><td>Last 7 days</td><td>{{ .String "weekDown" }}</td><td>{{ .String "weekUp" }}</td></tr></table>
+                    {{ end }}
+                  </section>
+                {{ end }}
+                </div>
+                <p class="lab-end">Totals start from the day each machine was added. For 30 days of charts, <a class="lab-link" href="https://moose-eq.tail915b56.ts.net:8085/" target="_blank" rel="noreferrer">open Beszel</a>.</p>
+              </div>
 
   # =========================================================== News
   - name: News
