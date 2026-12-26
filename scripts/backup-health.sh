@@ -16,8 +16,8 @@ report() {  # push URL, up or down, message
 # 1. Did a backup reach the Mini, and is there a fresh vault copy?
 problem=""
 recent=$(ssh -n -i /home/moose/.ssh/backup-to-mini -o BatchMode=yes -o ConnectTimeout=15 \
-  christopher@100.115.30.18 \
-  "find /Users/christopher/Backups/moose-eq/snapshots -type f -mmin -$MAX_AGE_MIN")
+  backup@100.115.30.18 \
+  "find /Users/backup/Backups/moose-eq/snapshots -type f -mmin -$MAX_AGE_MIN")
 if [ $? -ne 0 ]; then problem="Could not check the Mac Mini. "
 elif [ -z "$recent" ]; then problem="No recent backup on the Mac Mini. "; fi
 

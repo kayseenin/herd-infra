@@ -21,10 +21,12 @@ Log out and back in so `moose` can run `docker` without sudo.
 ## 3. Set up the key for the Mac Mini
 ```bash
 ssh-keygen -t ed25519 -f ~/.ssh/backup-to-mini -N "" -C "moose-eq backups"
-ssh-copy-id -i ~/.ssh/backup-to-mini.pub christopher@100.115.30.18
-ssh -i ~/.ssh/backup-to-mini -o BatchMode=yes christopher@100.115.30.18 "ls ~/Backups/moose-eq"
+ssh-copy-id -i ~/.ssh/backup-to-mini.pub backup@100.115.30.18
+ssh -i ~/.ssh/backup-to-mini -o BatchMode=yes backup@100.115.30.18 "ls ~/Backups/moose-eq"
 ```
-The second command asks you to trust the Mini (`yes`) and for the Mini's login password. The third should list folders including `snapshots`, with no password.
+The second command asks you to trust the Mini (`yes`) and for the Mini's `backup` user password (Apple Passwords). The third should list folders including `snapshots`, with no password.
+
+The key logs in as `backup`, a standard user that can only reach the backups, not the main account. To limit the new key further, put `restrict ` in front of its line in `/Users/backup/.ssh/authorized_keys` on the Mini.
 
 ## 4. Restore the app data
 ```bash
@@ -106,6 +108,19 @@ Use this when one app breaks, not for a rebuild. Example: Vaultwarden.
 2. Stop the app: `docker compose -f ~/homelab/stacks/vaultwarden/compose.yaml down`
 3. Move the broken data aside (don't delete it), and move the restored folder into `~/homelab/data/`. Backrest restores as root into a locked folder, so use `sudo`.
 4. Start it again with `up -d` in place of `down`, and log in.
+
+## Setting up the backup user on a new Mini
+Run these on the Mini, one at a time. SSH is limited to admins by default, so `backup` needs to be added to the SSH group.
+```bash
+sudo sysadminctl -addUser backup -fullName "Backup" -home /Users/backup -password -
+sudo createhomedir -c -u backup
+sudo dseditgroup -o edit -a backup -t user com.apple.access_ssh
+sudo mkdir -p /Users/backup/Backups
+sudo chown backup:staff /Users/backup/Backups
+sudo chmod 700 /Users/backup /Users/backup/Backups
+chmod 700 ~
+```
+The last line stops `backup` from reading the main account's home folder. Existing backups go in `/Users/backup/Backups/moose-eq`, owned by `backup`.
 
 ## Lessons
 - **Docker ports bypass the firewall.** Always bind to `127.0.0.1` and share with `tailscale serve`.

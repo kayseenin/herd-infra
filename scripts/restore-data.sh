@@ -20,7 +20,7 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DATA_DIR="$REPO_DIR/data"
 BACKUP_KEY="$HOME/.ssh/backup-to-mini"
 KNOWN_HOSTS="$HOME/.ssh/known_hosts"
-RESTIC_REPO="${RESTIC_REPO:-sftp:christopher@100.115.30.18:/Users/christopher/Backups/moose-eq}"
+RESTIC_REPO="${RESTIC_REPO:-sftp:backup@100.115.30.18:/Users/backup/Backups/moose-eq}"
 
 if [[ $EUID -eq 0 ]]; then
   echo "Run this as moose, not with sudo. It will ask for sudo when needed."
