@@ -69,6 +69,10 @@ pages:
                 url: https://moose-eq.tail915b56.ts.net:2586/
                 check-url: http://127.0.0.1:2586/v1/health
                 icon: si:ntfy
+              - title: My 2027
+                url: https://moose-eq.tail915b56.ts.net:8027/
+                check-url: http://127.0.0.1:8027/healthz
+                icon: mdi:calendar-check
 
           # Channel ID: on the channel's page, click its description, then
           # Share channel > Copy channel ID.
@@ -103,6 +107,39 @@ pages:
       # ---- Right ----
       - size: small
         widgets:
+          # Reads the counts and names of what's due from the My 2027 board.
+          - type: custom-api
+            title: My 2027
+            title-url: https://moose-eq.tail915b56.ts.net:8027/
+            cache: 1m
+            url: http://127.0.0.1:8027/api/summary?names=1
+            template: |
+              <div class="flex justify-between text-center">
+                <div>
+                  <div class="color-highlight size-h3">{{ .JSON.Int "dueToday" }}</div>
+                  <div class="size-h6">DUE TODAY</div>
+                </div>
+                <div>
+                  <div class="{{ if gt (.JSON.Int "overdue") 0 }}color-negative{{ else }}color-highlight{{ end }} size-h3">{{ .JSON.Int "overdue" }}</div>
+                  <div class="size-h6">PAST DUE</div>
+                </div>
+                <div>
+                  <div class="color-highlight size-h3">{{ .JSON.Int "openTodos" }}</div>
+                  <div class="size-h6">OPEN</div>
+                </div>
+              </div>
+              <ul class="list list-gap-10 margin-top-15 collapsible-container" data-collapse-after="6">
+              {{ range .JSON.Array "lateNames" }}
+                <li class="color-negative text-truncate">{{ .String "" }}</li>
+              {{ end }}
+              {{ range .JSON.Array "dueNames" }}
+                <li class="color-highlight text-truncate">{{ .String "" }}</li>
+              {{ end }}
+              </ul>
+              {{ if and (eq (.JSON.Int "dueToday") 0) (eq (.JSON.Int "overdue") 0) }}
+                <p class="margin-top-15">Nothing due today.</p>
+              {{ end }}
+
           - type: bookmarks
             groups:
               - title: Lab
@@ -134,3 +171,13 @@ pages:
               - louislam/uptime-kuma
               - louislam/dockge
               - glanceapp/glance
+
+  # The whole board, usable right here in its own tab.
+  - name: My 2027
+    columns:
+      - size: full
+        widgets:
+          - type: iframe
+            hide-header: true
+            source: https://moose-eq.tail915b56.ts.net:8027/
+            height: 860

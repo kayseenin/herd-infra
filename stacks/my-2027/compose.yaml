@@ -1,0 +1,52 @@
+# =============================================================================
+# My 2027 — personal year planner
+#   Lives at: ~/homelab/stacks/my-2027/compose.yaml
+#   URL:      https://moose-eq.tail915b56.ts.net:8027/  (tailnet only)
+#   Data:     ~/homelab/data/my-2027  (backed up nightly by Backrest)
+#               app/ and server/   the program (NOT in git; comes from
+#                                  my-2027-lab.zip, restored from backup)
+#               board/             the board itself + 14 daily copies
+#
+# There is no sign-in, so it must stay on 127.0.0.1 + tailscale serve.
+# =============================================================================
+
+services:
+  my-2027:
+    # Runs the board's own small server; no extra packages are installed.
+    image: node:24-alpine
+    container_name: my-2027
+    restart: unless-stopped
+    init: true                 # passes the "stop" signal on, so it saves first
+    user: "1000:1000"          # run as moose, not root
+    # Host networking, so it can reach ntfy on 127.0.0.1 and check machines
+    # on your LAN and tailnet.
+    network_mode: host
+    working_dir: /srv
+    command: ["node", "server/server.js"]
+
+    environment:
+      # Without this line it would listen on every network, hotel included.
+      - HOST=127.0.0.1
+      - PORT=8027
+      - DATA_DIR=/board
+      - TZ=America/Kentucky/Louisville
+      # The address used in alerts and shown under Help, "This copy".
+      - PUBLIC_URL=https://moose-eq.tail915b56.ts.net:8027
+      # Phone alerts through your own ntfy: a morning note when something is
+      # due, and one when a watched machine stops answering.
+      - NTFY_URL=http://127.0.0.1:2586/lab-alerts
+      - MORNING_HOUR=7
+      # Set to 1 to show what is due by name, not just how many.
+      - NTFY_DETAIL=0
+
+    volumes:
+      - /home/moose/homelab/data/my-2027/app:/srv/app:ro
+      - /home/moose/homelab/data/my-2027/server:/srv/server:ro
+      - /home/moose/homelab/data/my-2027/board:/board
+
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:8027/healthz | grep -q true"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

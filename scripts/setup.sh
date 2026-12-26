@@ -215,6 +215,15 @@ start_service stacks/uptime-kuma   3001          3001
 start_service stacks/ntfy          2586          2586
 start_service stacks/glance        8082          8082
 
+# My 2027's program files live in data/ (not in git), so they only exist after
+# a restore or after unpacking my-2027-lab.zip.
+if [[ -f "$REPO_DIR/data/my-2027/server/server.js" ]]; then
+  mkdir -p "$REPO_DIR/data/my-2027/board"
+  start_service stacks/my-2027     8027          8027
+else
+  warn "My 2027 not started: its files aren't in data/my-2027."
+fi
+
 # Backrest mounts the Mini key and the known_hosts file. If either is missing,
 # Docker would create a FOLDER with that name, so check first.
 BACKREST_OK=no
