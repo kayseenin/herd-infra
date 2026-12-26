@@ -15,7 +15,7 @@ services:
     # PINNED on purpose. This holds every password you own: update it
     # deliberately (read release notes, back up, bump the number, redeploy).
     # Watchtower must never auto-update this one.
-    image: vaultwarden/server:1.37.5
+    image: vaultwarden/server:1.38.0
     container_name: vaultwarden
     restart: unless-stopped
 
