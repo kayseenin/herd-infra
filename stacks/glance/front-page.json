@@ -5,42 +5,42 @@
       "sites": [
         {"name": "BleepingComputer", "url": "https://www.bleepingcomputer.com/feed/"},
         {"name": "Krebs on Security", "url": "https://krebsonsecurity.com/feed/", "days": 10}
-      ],
-      "reddit": ["cybersecurity", "InfoSecNews", "privacy", "sysadmin"]
+      ]
     },
     {
       "name": "Homelab",
       "sites": [
-        {"name": "selfh.st", "url": "https://selfh.st/rss/", "days": 7}
-      ],
-      "reddit": ["selfhosted", "homelab", "Tailscale", "minilab"]
+        {"name": "selfh.st", "url": "https://selfh.st/rss/", "days": 7},
+        {"name": "ServeTheHome", "url": "https://www.servethehome.com/feed/", "days": 7}
+      ]
     },
     {
       "name": "AI",
-      "reddit": ["ClaudeAI", "LocalLLaMA", "singularity"]
+      "sites": [
+        {"name": "TechCrunch", "url": "https://techcrunch.com/category/artificial-intelligence/feed/"},
+        {"name": "Simon Willison", "url": "https://simonwillison.net/atom/entries/", "days": 10}
+      ]
     },
     {
       "name": "Healthcare and work",
       "sites": [
         {"name": "HIPAA Journal", "url": "https://www.hipaajournal.com/feed/", "days": 7},
         {"name": "Healthcare Dive", "url": "https://www.healthcaredive.com/feeds/news/", "days": 7}
-      ],
-      "reddit": ["SurgicalTech", "VeteransBenefits", "WGUCyberSecurity"]
+      ]
     },
     {
       "name": "Tech and science",
       "sites": [
-        {"name": "MIT Technology Review", "url": "https://www.technologyreview.com/feed/"}
-      ],
-      "reddit": ["technology", "gadgets", "hardware", "linux", "science", "space"]
+        {"name": "MIT Technology Review", "url": "https://www.technologyreview.com/feed/"},
+        {"name": "Phoronix", "url": "https://www.phoronix.com/rss.php"}
+      ]
     },
     {
       "name": "World and local",
       "sites": [
         {"name": "NPR", "url": "https://feeds.npr.org/1001/rss.xml"},
         {"name": "Louisville Public Media", "url": "https://www.lpm.org/news.rss"}
-      ],
-      "reddit": ["Louisville", "florida", "news", "worldnews", "UpliftingNews", "TropicalWeather"]
+      ]
     }
   ],
   "off": [
@@ -48,23 +48,26 @@
       "name": "F1 and cars",
       "sites": [
         {"name": "Autosport", "url": "https://www.autosport.com/rss/f1/news/"}
-      ],
-      "reddit": ["formula1", "F1Technical", "cars", "ToyotaTundra"]
+      ]
     },
     {
       "name": "Sports",
       "sites": [
         {"name": "ESPN", "url": "https://www.espn.com/espn/rss/nfl/news"}
-      ],
-      "reddit": ["GreenBayPackers", "FloridaGators", "nfl", "CFB", "Brewers"]
+      ]
     },
     {
       "name": "Gaming",
-      "reddit": ["GamingLeaksAndRumours", "SteamDeck", "PS5", "GTA6"]
+      "sites": [
+        {"name": "GamingOnLinux", "url": "https://www.gamingonlinux.com/article_rss.php", "days": 7},
+        {"name": "PlayStation Blog", "url": "https://blog.playstation.com/feed/", "days": 7}
+      ]
     },
     {
       "name": "Movies and TV",
-      "reddit": ["movies", "television", "boxoffice"]
+      "sites": [
+        {"name": "/Film", "url": "https://www.slashfilm.com/feed/"}
+      ]
     }
   ],
   "services": [

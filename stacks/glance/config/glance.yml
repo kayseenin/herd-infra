@@ -237,7 +237,7 @@ pages:
             template: |
               <div class="lab">
                 <h2 class="lab-title">Today's news, {{ .JSON.Int "news.count" }} stories</h2>
-                <p class="lab-sub">Three per topic from news sites and your subreddits. Then you're done.</p>
+                <p class="lab-sub">Three per topic. Then you're done.</p>
                 <div class="topics">
                 {{ range .JSON.Array "news.topics" }}
                   <section class="lab-panel"><div class="lab-head"><h2>{{ .String "name" }}</h2></div>

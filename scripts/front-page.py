@@ -8,7 +8,7 @@ front-page.py: gathers what the Glance front page shows.
 Runs from moose's crontab each morning. It writes news.json and services.json
 into data/front-page/, and Glance reads them from there.
 
-What to change, and where: topics, news sites, subreddits and apps are all in
+What to change, and where: topics, news sites and apps are all in
 stacks/glance/front-page.json. You shouldn't need to edit this file.
 
 No passwords or keys are used. It reads public feeds and GitHub's public API.
@@ -31,8 +31,6 @@ CONFIG = os.environ.get("FRONT_PAGE_CONFIG", os.path.join(REPO, "stacks/glance/f
 OUT = os.environ.get("FRONT_PAGE_OUT", os.path.join(REPO, "data/front-page"))
 NTFY = os.environ.get("FRONT_PAGE_NTFY", "http://127.0.0.1:2586/lab-alerts")
 GITHUB = os.environ.get("FRONT_PAGE_GITHUB", "https://api.github.com")
-REDDIT = os.environ.get("FRONT_PAGE_REDDIT", "https://www.reddit.com")
-PAUSE = float(os.environ.get("FRONT_PAGE_PAUSE", "6"))   # seconds between Reddit requests
 AGENT = "linux:herd-infra-front-page:1.0 (personal dashboard)"
 PER_TOPIC = 3
 
@@ -117,44 +115,13 @@ def from_sites(sites, problems):
             piles.append([{"title": i["title"], "url": i["url"], "from": site["name"]} for i in fresh])
         except Exception as e:  # one broken feed must not stop the rest
             problems.append(f"{site['name']}: {e}")
-    out = []
+    out, used = [], set()
     for turn in range(PER_TOPIC):
-        out += [p[turn] for p in piles if len(p) > turn]
-    return out
-
-
-def from_reddit(subs, problems):
-    """The day's top posts, one per subreddit first. A different one leads each day,
-    so the big subreddits don't always win."""
-    if not subs:
-        return []
-    try:
-        time.sleep(PAUSE)
-        posts = read_feed(get(f"{REDDIT}/r/{'+'.join(subs)}/top/.rss?t=day&limit=100"))
-    except Exception as e:
-        problems.append(f"Reddit ({', '.join(subs)}): {e}")
-        return []
-    first, rest, seen = [], [], set()
-    for p in posts:
-        m = re.search(r"/r/([A-Za-z0-9_]+)/", p["url"])
-        sub = m.group(1) if m else "reddit"
-        (rest if sub.lower() in seen else first).append({"title": p["title"], "url": p["url"], "from": "r/" + sub})
-        seen.add(sub.lower())
-    turn = datetime.now().timetuple().tm_yday % len(subs)
-    order = [s.lower() for s in subs[turn:] + subs[:turn]]
-    first.sort(key=lambda p: order.index(p["from"][2:].lower()) if p["from"][2:].lower() in order else 99)
-    return first + rest
-
-
-def pick(sites, reddit):
-    """Up to two from news sites, then Reddit, then whatever is left, to make three."""
-    chosen, used = [], set()
-    for story in sites[:2] + reddit[:PER_TOPIC] + sites[2:]:
-        key = story["title"].lower()
-        if key not in used and len(chosen) < PER_TOPIC:
-            chosen.append(story)
-            used.add(key)
-    return chosen
+        for story in (p[turn] for p in piles if len(p) > turn):
+            if story["title"].lower() not in used:
+                out.append(story)
+                used.add(story["title"].lower())
+    return out[:PER_TOPIC]
 
 
 def news(cfg):
@@ -164,7 +131,7 @@ def news(cfg):
         before = {t["name"]: t["items"] for t in old.get(page, {}).get("topics", [])}
         topics = []
         for t in cfg[page]:
-            items = pick(from_sites(t.get("sites", []), problems), from_reddit(t.get("reddit", []), problems))
+            items = from_sites(t["sites"], problems)
             if not items and before.get(t["name"]):
                 items = before[t["name"]]          # yesterday's beats an empty box
             topics.append({"name": t["name"], "items": items})
@@ -194,6 +161,7 @@ def compare(a, b):
 def in_range(current, text):
     """Is this version inside a range such as '>= 1.2, < 1.4'? None = can't tell."""
     text = str(text or "").replace("≤", "<=").replace("≥", ">=").replace("&lt;", "<").replace("&gt;", ">")
+    text = re.sub(r"(\d)-(?:alpha|beta|rc|pre|dev)[.\w]*", r"\1", text)      # 2.0.0-beta.1 counts as 2.0.0
     text = re.sub(r"(\d)\s+(?:-|–|to|through)\s+v?(\d)", r"\1, <= \2", text)
     if not text.strip():
         return None
@@ -201,12 +169,15 @@ def in_range(current, text):
         rules = re.findall(r"(<=|>=|<|>|=)?\s*v?(\d+(?:\.\d+)*)", option)
         if not rules:
             return None
-        spans = "<=" in option and not re.match(r"\s*[<>=]", option)   # was written as "1.0 - 1.4"
+        if not any(op for op, _ in rules):                     # a plain list of versions
+            if any(compare(current, ver(n)) == 0 for _, n in rules):
+                return True
+            continue
         fits = True
         for i, (op, number) in enumerate(rules):
             c = compare(current, ver(number))
             if not op:
-                op = ">=" if spans and i == 0 else "="
+                op = ">=" if i == 0 else "="                    # "1.0 <= 1.4"
             fits &= {"<": c < 0, "<=": c <= 0, ">": c > 0, ">=": c >= 0, "=": c == 0}[op]
         if fits:
             return True
@@ -221,6 +192,9 @@ def affects(current, advisory):
         fixed = [ver(p) for p in re.split(r"[,;]|\bor\b", v.get("patched_versions") or "") if ver(p)]
         if hit is None and fixed:
             hit = all(compare(current, f) < 0 for f in fixed)
+        # Notices often leave the range open-ended. At or past the newest fix = safe.
+        if hit and fixed and all(compare(current, f) >= 0 for f in fixed):
+            hit = False
         answers.append(hit)
     return True if True in answers else (None if None in answers else False)
 
@@ -295,6 +269,14 @@ def services(cfg):
             secure = any(SECURITY_WORDS.search(r.get("body") or "") for r in newer)
             entry.update(level="security" if secure else "update",
                          note=f"{name} is out" + (", with security fixes" if secure else ""), link=latest["html_url"])
+            if secure:
+                for r in newer:
+                    more = 0            # also show the lines right after a "Security" heading
+                    for line in filter(str.strip, (r.get("body") or "").splitlines()):
+                        hit = SECURITY_WORDS.search(line)
+                        more = 8 if hit and line.startswith(("#", "**")) else more - 1
+                        if hit or more >= 0:
+                            say(f"  NOTES {app['name']} {r['tag_name']}: {line.strip()[:300]}")
             key = f"{app['name']} {name} security"
             if secure and key not in told and alert(f"{app['name']}: security update",
                     f"Version {name} is out and its notes mention security fixes. You're on {now}.", "lock", latest["html_url"]):
@@ -306,6 +288,8 @@ def services(cfg):
                      "link": a.get("html_url") or "", "fixed": next((v.get("patched_versions") for v in a.get("vulnerabilities") or [] if v.get("patched_versions")), "")}
             if hit:
                 holes.append(found)
+                ranges = "; ".join(f"{v.get('vulnerable_version_range')} -> {v.get('patched_versions') or 'no fix listed'}" for v in a.get("vulnerabilities") or [])
+                say(f"  HOLE {app['name']} [{found['severity']}] {found['summary']} | affects {ranges} | {found['link']}")
                 entry.update(level="hole", note="Security hole" + (f", {name} is out" if newer else ", no update yet"))
                 key = f"{app['name']} {a.get('ghsa_id')}"
                 if found["severity"] in SERIOUS and key not in told and alert(
