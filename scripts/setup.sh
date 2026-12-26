@@ -202,7 +202,7 @@ fi
 
 # Make each data folder ourselves so moose owns it. Docker creates missing
 # folders as root, which breaks apps that run as moose (ntfy).
-mkdir -p "$REPO_DIR"/data/{dockge,vaultwarden,uptime-kuma,ntfy} \
+mkdir -p "$REPO_DIR"/data/{dockge,vaultwarden,uptime-kuma,ntfy,open-webui} \
          "$REPO_DIR"/data/backrest/{data,config,cache}
 
 # =============================================================================
@@ -214,6 +214,7 @@ start_service stacks/vaultwarden   443           8081
 start_service stacks/uptime-kuma   3001          3001
 start_service stacks/ntfy          2586          2586
 start_service stacks/glance        8082          8082
+start_service stacks/open-webui    8084          8084
 
 # My 2027's program files live in data/ (not in git), so they only exist after
 # a restore or after unpacking my-2027-lab.zip.
@@ -248,6 +249,10 @@ step "7/7  Scheduled jobs"
 # 2:45 AM: clean copy of the vault database, just before the 3 AM backup.
 add_cron vaultwarden-db-backup.sh \
   "45 2 * * * $REPO_DIR/scripts/vaultwarden-db-backup.sh >> $REPO_DIR/data/vaultwarden-db-backup.log 2>&1"
+
+# 2:50 AM: clean copy of the Open WebUI chats.
+add_cron open-webui-db-backup.sh \
+  "50 2 * * * $REPO_DIR/scripts/open-webui-db-backup.sh >> $REPO_DIR/data/open-webui-db-backup.log 2>&1"
 
 # Hourly: are the backups recent? Needs the Uptime Kuma push addresses.
 if [[ -f "$REPO_DIR/data/backup-health.env" ]]; then

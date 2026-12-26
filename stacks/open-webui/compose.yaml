@@ -1,0 +1,48 @@
+# =============================================================================
+# Open WebUI — a private chat page for the AI models on the Mac Mini
+#   Lives at: ~/homelab/stacks/open-webui/compose.yaml
+#   URL:      https://moose-eq.tail915b56.ts.net:8084/  (tailnet only)
+#   Data:     ~/homelab/data/open-webui  (account, chats, settings, uploads)
+#
+# The page runs here; the thinking happens on the Mini, where Ollama can use
+# the Apple graphics chip. Ollama stays private to the Mini, and Tailscale
+# passes it to the tailnet. On the Mini (already done, survives reboots):
+#   tailscale serve --bg --tcp=11434 tcp://127.0.0.1:11434
+#
+# The FIRST account made becomes the admin, and sign-ups then close.
+# =============================================================================
+
+services:
+  open-webui:
+    # Pinned: this app changes fast. Update on purpose, and watch its release
+    # notes for the words "security fixes".
+    image: ghcr.io/open-webui/open-webui:v0.14.3
+    container_name: open-webui
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:8084:8080"   # local only; tailscale serve shares it
+
+    environment:
+      - TZ=America/Kentucky/Louisville
+      # The Mini. Must be the IP, not its name: Ollama refuses requests that
+      # are addressed to a name it doesn't recognise as its own.
+      - OLLAMA_BASE_URL=http://100.115.30.18:11434
+      # No paid AI services connected; everything stays in the lab.
+      - ENABLE_OPENAI_API=false
+      - ENABLE_COMMUNITY_SHARING=false
+      # The page's own address, and the only site allowed to talk to it.
+      - WEBUI_URL=https://moose-eq.tail915b56.ts.net:8084
+      - CORS_ALLOW_ORIGIN=https://moose-eq.tail915b56.ts.net:8084
+      # Keep the login key with the data, so an update doesn't sign you out.
+      - WEBUI_SECRET_KEY_FILE=/app/backend/data/.webui_secret_key
+
+    volumes:
+      - /home/moose/homelab/data/open-webui:/app/backend/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8080/health >/dev/null || exit 1"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 300s        # the first start downloads a few helper files

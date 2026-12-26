@@ -52,9 +52,9 @@ crontab -l
 sudo ufw status verbose
 scripts/backup-health.sh
 ```
-- Eight containers: dockge, vaultwarden, uptime-kuma, ntfy, glance, my-2027, kiwix (once its files are downloaded), backrest. Every port starts with `127.0.0.1`.
-- Eight addresses in `tailscale serve status`: 443, 2586, 3001, 5001, 8027, 8082, 8083, 9898.
-- Two cron jobs.
+- Nine containers: dockge, vaultwarden, uptime-kuma, ntfy, glance, open-webui, my-2027, kiwix (once its files are downloaded), backrest. Every port starts with `127.0.0.1`.
+- Nine addresses in `tailscale serve status`: 443, 2586, 3001, 5001, 8027, 8082, 8083, 8084, 9898.
+- Three cron jobs.
 - Log in to Vaultwarden, then click **Backup Now** in Backrest and watch it finish.
 - The Timeshift check says `down` until step 7 is done.
 
@@ -132,6 +132,18 @@ scp scripts/mini/*.sh christopher@100.115.30.18:beelink-watch/
 Then on the Mini: `bash ~/beelink-watch/install.sh`, and subscribe to the topic it prints in the phone's ntfy app (server: ntfy.sh). The topic name is private, so it isn't in this repo.
 
 To stop it: `sudo launchctl bootout system/local.beelink-watch`
+
+## Setting up local AI on a new Mini
+Install the Ollama app, then download the models:
+```bash
+ollama pull gemma4:12b
+ollama pull huihui_ai/gemma-4-abliterated:12b
+```
+Leave Ollama's "expose to the network" setting **off** (it would open to every network, hotels included). Share it with the tailnet only:
+```bash
+/Applications/Tailscale.app/Contents/MacOS/Tailscale serve --bg --tcp=11434 tcp://127.0.0.1:11434
+```
+Open WebUI on the Beelink connects to `http://100.115.30.18:11434`. If the Mini gets a new Tailscale IP, change it in `stacks/open-webui/compose.yaml`.
 
 ## Downloading the Kiwix library
 The files live in `~/zim` and aren't backed up. This gets the newest version of each (well over 100GB in total, so allow a night, and keep it clear of the 3 AM backup). It's safe to rerun: finished files are skipped and partial ones resume, unless a newer version has come out.
