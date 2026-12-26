@@ -122,6 +122,17 @@ chmod 700 ~
 ```
 The last line stops `backup` from reading the main account's home folder. Existing backups go in `/Users/backup/Backups/moose-eq`, owned by `backup`.
 
+## Setting up the Beelink watcher on a new Mini
+The Mini checks the Beelink every 5 minutes and alerts through the public ntfy.sh, because the Beelink can't report its own outage. From the Mac:
+```bash
+cd ~/code/herd-infra
+ssh christopher@100.115.30.18 "mkdir -p ~/beelink-watch"
+scp scripts/mini/*.sh christopher@100.115.30.18:beelink-watch/
+```
+Then on the Mini: `bash ~/beelink-watch/install.sh`, and subscribe to the topic it prints in the phone's ntfy app (server: ntfy.sh). The topic name is private, so it isn't in this repo.
+
+To stop it: `sudo launchctl bootout system/local.beelink-watch`
+
 ## Lessons
 - **Docker ports bypass the firewall.** Always bind to `127.0.0.1` and share with `tailscale serve`.
 - **Docker creates missing folders as root.** Make data folders as `moose` first.
