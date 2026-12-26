@@ -3,23 +3,31 @@
 # setup.sh — rebuild moose-eq (Beelink) from a fresh Linux Mint install
 #
 # What it does, in order:
-#   1. Base packages (curl, git, ufw)
+#   1. Base packages (curl, git, ufw, cron, restic)
 #   2. Tailscale + Tailscale SSH
 #   3. Firewall: deny everything incoming except Tailscale
 #   4. Docker Engine + Compose (via scripts/install-docker.sh)
-#   5. ~/homelab folder layout
-#   6. Dockge, published to the tailnet only
+#   5. Checks that the app data is there. If not, it STOPS and tells you to
+#      restore, so no app ever starts empty and gets in the way of a restore.
+#   6. Every service, each shared to the tailnet only
+#   7. Scheduled jobs (vault copy, backup health check)
 #
 # Safe to rerun: every step checks first and skips what's already done.
 #
-# NOT covered (hardware-specific, see docs/REBUILD.md):
+# On a new machine you run it twice, with the restore in between:
+#   ./scripts/setup.sh  ->  ./scripts/restore-data.sh  ->  ./scripts/setup.sh
+#
+# NOT covered (see docs/REBUILD.md):
 #   - RustDesk + the EDID headless-display fix
 #   - Timeshift schedule
-#   - The GitHub deploy key (needed to push, not to clone)
+#   - The key for reaching the Mac Mini, and the GitHub deploy key
 #
-# Usage (as moose, NOT with sudo — it asks for sudo when it needs it):
+# Usage (as moose, NOT with sudo; it asks for sudo when it needs it):
 #   git clone https://github.com/kayseenin/herd-infra.git ~/homelab
 #   cd ~/homelab && ./scripts/setup.sh
+#
+#   ./scripts/setup.sh --fresh    start the apps with NO data (brand-new lab
+#                                 only; for a rebuild, restore instead)
 # =============================================================================
 
 # Stop on any error (-e), on unset variables (-u), and on failures inside
@@ -27,7 +35,9 @@
 set -euo pipefail
 
 # --- Settings you might change ---------------------------------------------
-DOCKGE_PORT=5001            # must match the port in infra/dockge/compose.yaml
+TAILNET_NAME=moose-eq.tail915b56.ts.net   # Vaultwarden and ntfy have this address in their compose files
+MINI_IP=100.115.30.18       # the Mac Mini (backup target)
+BACKUP_KEY="$HOME/.ssh/backup-to-mini"
 TAILSCALE_UDP_PORT=41641    # Tailscale's port for direct (non-relayed) connections
 
 # Work out where the repo is from where this script lives (scripts/ -> repo root),
@@ -38,6 +48,38 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 step() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }   # blue heading
 ok()   { printf '    \033[32m✓\033[0m %s\n' "$*"; }      # green check
 skip() { printf '    \033[90m- %s (already done)\033[0m\n' "$*"; }
+
+warn() { printf '    \033[33m! %s\033[0m\n' "$*"; }     # yellow warning
+
+# start_service FOLDER TAILNET_PORT LOCAL_PORT
+# Starts one compose file, then shares it to the tailnet over HTTPS.
+# 'up -d' leaves a running container alone if nothing changed.
+start_service() {
+  sudo docker compose -f "$REPO_DIR/$1/compose.yaml" up -d
+  sudo tailscale serve --bg --https="$2" "http://127.0.0.1:$3" >/dev/null
+  ok "${1##*/} up at https://${TAILNET_NAME}:$2/"
+}
+
+# add_cron SCRIPT_NAME "FULL CRON LINE"
+# Adds the job only if no line mentions that script yet, so reruns don't
+# create duplicates. ('|| true' because an empty crontab counts as an error.)
+add_cron() {
+  local current
+  current="$(crontab -l 2>/dev/null || true)"
+  if grep -qF "$1" <<< "$current"; then
+    skip "cron job for $1"
+  else
+    printf '%s\n' "${current:+$current$'\n'}$2" | crontab -
+    ok "cron job added for $1"
+  fi
+}
+
+FRESH=no
+case "${1:-}" in
+  "")      ;;
+  --fresh) FRESH=yes ;;
+  *)       echo "Unknown option: $1 (the only one is --fresh)"; exit 1 ;;
+esac
 
 # --- Safety checks -----------------------------------------------------------
 if [[ $EUID -eq 0 ]]; then
@@ -51,18 +93,24 @@ if [[ ! -f "$REPO_DIR/infra/dockge/compose.yaml" ]]; then
   exit 1
 fi
 
+# The compose files use full paths under /home/moose/homelab.
+if [[ "$REPO_DIR" != /home/moose/homelab ]]; then
+  echo "The repo must live at /home/moose/homelab (it's at $REPO_DIR)."
+  exit 1
+fi
+
 # Ask for the sudo password once, up front, instead of in the middle.
 sudo -v
 
 # =============================================================================
-step "1/6  Base packages"
+step "1/7  Base packages"
 # =============================================================================
 sudo apt-get update -qq
-sudo apt-get install -y -qq curl git ufw
-ok "curl, git, ufw installed"
+sudo apt-get install -y -qq curl git ufw cron restic
+ok "curl, git, ufw, cron, restic installed"
 
 # =============================================================================
-step "2/6  Tailscale"
+step "2/7  Tailscale"
 # =============================================================================
 if command -v tailscale >/dev/null 2>&1; then
   skip "Tailscale installed"
@@ -85,8 +133,20 @@ else
   ok "Logged in, Tailscale SSH on"
 fi
 
+# If the old Beelink is still listed in Tailscale, this one gets a different
+# name (moose-eq-1) and the Vaultwarden and ntfy addresses won't work.
+TS_NAME="$(tailscale status --json 2>/dev/null | sed -n 's/.*"DNSName": *"\([^"]*\)\.".*/\1/p' | awk 'NR==1')"
+if [[ "$TS_NAME" == "$TAILNET_NAME" ]]; then
+  ok "Tailnet name is $TS_NAME"
+else
+  warn "Tailnet name is '${TS_NAME:-unknown}', expected '$TAILNET_NAME'."
+  echo "    In the Tailscale admin page, remove the old moose-eq and rename this"
+  echo "    machine to moose-eq. Then run this script again."
+  exit 1
+fi
+
 # =============================================================================
-step "3/6  Firewall (ufw): Tailscale only"
+step "3/7  Firewall (ufw): Tailscale only"
 # =============================================================================
 # Order matters: add the 'allow' rules BEFORE turning ufw on, so an SSH
 # session over Tailscale doesn't cut itself off.
@@ -101,7 +161,7 @@ echo "    Reminder: Docker-published ports BYPASS ufw. Always bind containers"
 echo "    to 127.0.0.1 and share them with 'tailscale serve'."
 
 # =============================================================================
-step "4/6  Docker Engine + Compose"
+step "4/7  Docker Engine + Compose"
 # =============================================================================
 if command -v docker >/dev/null 2>&1; then
   skip "Docker installed ($(docker --version 2>/dev/null | cut -d, -f1))"
@@ -120,35 +180,73 @@ else
 fi
 
 # =============================================================================
-step "5/6  ~/homelab folder layout"
+step "5/7  App data"
 # =============================================================================
-#   infra/   lab tools (Dockge)              -> in git
-#   stacks/  apps Dockge manages             -> in git
-#   data/    app data (the backup target)    -> NOT in git (.gitignore)
-# Creating data/dockge ourselves means it's owned by moose, not root
-# (Docker creates missing bind-mount folders as root).
-mkdir -p "$REPO_DIR"/infra "$REPO_DIR"/stacks "$REPO_DIR"/data/dockge
-ok "infra/, stacks/, data/ present in $REPO_DIR"
+#   infra/   lab tools          -> in git
+#   stacks/  apps               -> in git
+#   data/    app data           -> NOT in git; backed up to the Mac Mini
+# The vault database is the marker: if it's there, the data is there.
+if [[ -f "$REPO_DIR/data/vaultwarden/db.sqlite3" ]]; then
+  ok "App data found"
+elif [[ $FRESH == yes ]]; then
+  warn "--fresh: starting the apps with no data"
+else
+  warn "No app data yet, so no apps were started."
+  echo "    Rebuilding? Restore your data, then run this script again:"
+  echo "      1. Set up the Mac Mini key (docs/REBUILD.md, step 3)"
+  echo "      2. ./scripts/restore-data.sh"
+  echo "      3. ./scripts/setup.sh"
+  echo "    Brand-new lab with nothing to restore?  ./scripts/setup.sh --fresh"
+  exit 0
+fi
+
+# Make each data folder ourselves so moose owns it. Docker creates missing
+# folders as root, which breaks apps that run as moose (ntfy).
+mkdir -p "$REPO_DIR"/data/{dockge,vaultwarden,uptime-kuma,ntfy} \
+         "$REPO_DIR"/data/backrest/{data,config,cache}
 
 # =============================================================================
-step "6/6  Dockge"
+step "6/7  Services"
 # =============================================================================
-# 'up -d' starts it in the background. If it's already running with the same
-# config, Docker leaves it alone, so this is safe to repeat.
-sudo docker compose -f "$REPO_DIR/infra/dockge/compose.yaml" up -d
-ok "Dockge container up"
+#             folder               tailnet port  local port
+start_service infra/dockge         5001          5001
+start_service stacks/vaultwarden   443           8081
+start_service stacks/uptime-kuma   3001          3001
+start_service stacks/ntfy          2586          2586
 
-# Share Dockge to the tailnet only, over HTTPS with a real certificate.
-# Turn off later with:  tailscale serve --https=${DOCKGE_PORT} off
-sudo tailscale serve --bg --https="${DOCKGE_PORT}" "http://127.0.0.1:${DOCKGE_PORT}" >/dev/null
-TS_NAME="$(tailscale status --json 2>/dev/null | sed -n 's/.*"DNSName": *"\([^"]*\)\.".*/\1/p;' | awk 'NR==1')"
-ok "Dockge at https://${TS_NAME:-moose-eq.<tailnet>.ts.net}:${DOCKGE_PORT}/"
+# Backrest mounts the Mini key and the known_hosts file. If either is missing,
+# Docker would create a FOLDER with that name, so check first.
+BACKREST_OK=no
+if [[ -f "$BACKUP_KEY" ]] && ssh-keygen -F "$MINI_IP" -f "$HOME/.ssh/known_hosts" >/dev/null 2>&1; then
+  start_service infra/backrest     9898          9898
+  BACKREST_OK=yes
+else
+  warn "Backrest NOT started: the Mac Mini key isn't set up."
+  echo "    Do step 3 of docs/REBUILD.md, then run this script again."
+fi
+
+# =============================================================================
+step "7/7  Scheduled jobs"
+# =============================================================================
+# 2:45 AM: clean copy of the vault database, just before the 3 AM backup.
+add_cron vaultwarden-db-backup.sh \
+  "45 2 * * * $REPO_DIR/scripts/vaultwarden-db-backup.sh >> $REPO_DIR/data/vaultwarden-db-backup.log 2>&1"
+
+# Hourly: are the backups recent? Needs the Uptime Kuma push addresses.
+if [[ -f "$REPO_DIR/data/backup-health.env" ]]; then
+  add_cron backup-health.sh \
+    "15 * * * * $REPO_DIR/scripts/backup-health.sh > $REPO_DIR/data/backup-health.log 2>&1"
+else
+  warn "Backup health check NOT scheduled: data/backup-health.env is missing."
+  echo "    It holds the two Uptime Kuma push addresses (docs/REBUILD.md, step 7)."
+fi
 
 # =============================================================================
 step "Done"
 # =============================================================================
-echo "    Next by hand (see docs/REBUILD.md):"
-echo "      - Timeshift schedule + a 'baseline' snapshot"
-echo "      - RustDesk + EDID fix, if you want headless remote desktop"
-echo "      - Deploy key, if this machine needs to push to GitHub"
-echo "      - Restore ~/homelab/data from backup (once Backrest exists)"
+sudo docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
+echo
+if [[ $BACKREST_OK == no ]]; then
+  warn "BACKUPS ARE NOT RUNNING. See the Backrest message above."
+fi
+echo "    First time on this machine? Finish the by-hand steps in docs/REBUILD.md."

@@ -1,30 +1,68 @@
 # Rebuilding moose-eq from nothing
 
-Target: a working Beelink in about 30 minutes after a fresh Linux Mint 27 install.
+Target: a working Beelink, with all its data, after a fresh Linux Mint 27 install. You need the Mac Mini switched on, and Apple Passwords for the restic password.
 
 ## 1. Install Mint 27 Cinnamon
 - Boot menu on the Beelink: **F7** (on the RK61 keyboard, switch to USB-wired mode; F7 is Fn+7).
 - Username `moose`, hostname `Moose-EQ`.
 - Open Timeshift, set it up, and take a "clean install" snapshot.
 
-## 2. Run the setup script
+## 2. Run the setup script (first time)
+**First, remove the old `moose-eq` from the Tailscale admin page.** Otherwise the new machine gets the name `moose-eq-1`, and the Vaultwarden and ntfy addresses stop matching.
 ```bash
+sudo apt install -y git
 git clone https://github.com/kayseenin/herd-infra.git ~/homelab
 cd ~/homelab && ./scripts/setup.sh
 ```
-The repo is public, so cloning over HTTPS needs no key. The script installs Tailscale (you sign in via a link), the firewall, Docker and Dockge. It's safe to rerun.
+The repo is public, so cloning needs no key. This run installs Tailscale (you sign in via a link), the firewall and Docker. Then it **stops on purpose**, because there's no app data yet.
 
-Afterwards, log out and back in so `moose` can run `docker` without sudo.
+Log out and back in so `moose` can run `docker` without sudo.
 
-Check it worked:
+## 3. Set up the key for the Mac Mini
 ```bash
-tailscale status
-sudo ufw status verbose
+ssh-keygen -t ed25519 -f ~/.ssh/backup-to-mini -N "" -C "moose-eq backups"
+ssh-copy-id -i ~/.ssh/backup-to-mini.pub christopher@100.115.30.18
+ssh -i ~/.ssh/backup-to-mini -o BatchMode=yes christopher@100.115.30.18 "ls ~/Backups/moose-eq"
+```
+The second command asks you to trust the Mini (`yes`) and for the Mini's login password. The third should list folders including `snapshots`, with no password.
+
+## 4. Restore the app data
+```bash
+cd ~/homelab && ./scripts/restore-data.sh
+```
+It asks for the restic repo password (Apple Passwords). It brings back every app's data, including Backrest's own settings and schedule.
+
+**The restic password matters most.** Without it, the backups can't be opened by anyone.
+
+**If the Mini is gone too:** run `./scripts/setup.sh --fresh`, make a new Vaultwarden account (see the notes in `stacks/vaultwarden/compose.yaml`), and import the encrypted export from iCloud. Then set up Backrest and Uptime Kuma again by hand.
+
+## 5. Run the setup script again
+```bash
+cd ~/homelab && ./scripts/setup.sh
+```
+This time it finds the data, starts every service and adds the scheduled jobs.
+
+## 6. Check it worked
+```bash
 docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
 tailscale serve status
+crontab -l
+sudo ufw status verbose
+scripts/backup-health.sh
 ```
+- Five containers: dockge, vaultwarden, uptime-kuma, ntfy, backrest. Every port starts with `127.0.0.1`.
+- Five addresses in `tailscale serve status`: 443, 2586, 3001, 5001, 9898.
+- Two cron jobs.
+- Log in to Vaultwarden, then click **Backup Now** in Backrest and watch it finish.
+- The Timeshift check says `down` until step 7 is done.
 
-## 3. By hand (not in the script)
+## 7. By hand (not in the scripts)
+
+### Timeshift
+Daily snapshots, then one now: `sudo timeshift --create --comments "rebuilt"`
+
+### Uptime Kuma push addresses (only if they weren't restored)
+`data/backup-health.env` holds two lines, `BACKUP_URL='...'` and `TIMESHIFT_URL='...'`, from the two Push monitors in Uptime Kuma. Run `chmod 600` on it, then rerun `setup.sh`.
 
 ### GitHub push access (deploy key)
 Only needed if this machine pushes commits.
@@ -56,8 +94,27 @@ git config --global user.email "222299922+kayseenin@users.noreply.github.com"
    - Undo: remove those two GRUB additions, then run `update-grub`.
 4. The HDMI dummy plug in the parts bin is the fallback.
 
-### Restore app data
-Once Backrest is set up: restore `~/homelab/data` from the Mac Mini, then start each stack.
+## Practice the restore
+Safe any time. It restores into a separate folder and never touches the real data:
+```bash
+cd ~/homelab && ./scripts/restore-data.sh --drill
+```
+
+## Restoring one app on a working machine
+Use this when one app breaks, not for a rebuild. Example: Vaultwarden.
+1. In Backrest, check that the backup contains the app's folder, then restore that folder to a new location (not over the live one).
+2. Stop the app: `docker compose -f ~/homelab/stacks/vaultwarden/compose.yaml down`
+3. Move the broken data aside (don't delete it), and move the restored folder into `~/homelab/data/`. Backrest restores as root into a locked folder, so use `sudo`.
+4. Start it again with `up -d` in place of `down`, and log in.
+
+## Lessons
+- **Docker ports bypass the firewall.** Always bind to `127.0.0.1` and share with `tailscale serve`.
+- **Docker creates missing folders as root.** Make data folders as `moose` first.
+- **Chain risky steps with `&&`** so one failure stops the rest. Move data aside instead of deleting it.
+- **Don't reboot while `/tmp` holds the only copy of something.**
+- **Uptime Kuma uses `http`, not `https`,** for `127.0.0.1` addresses.
+- **A failed backup can leave a lock.** In Backrest, open the repo, choose Run Command, and run `unlock`.
+- **Keep big downloads away from 3 AM.** On Dec 26, 2026 the connection to the Mini dropped during the nightly backup while a large download was running (likely cause, not proven).
 
 ## Escape hatches
 - Locked out by the firewall (at the keyboard): `sudo ufw disable`
