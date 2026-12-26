@@ -90,9 +90,12 @@ pages:
               - url: https://krebsonsecurity.com/feed/
                 title: Krebs on Security
                 limit: 4
-              - url: https://www.healthcareitnews.com/home/feed
-                title: Healthcare IT News
-                limit: 6
+              - url: https://www.hipaajournal.com/feed/
+                title: HIPAA Journal
+                limit: 3
+              - url: https://www.healthcaredive.com/feeds/news/
+                title: Healthcare Dive
+                limit: 3
               - url: https://selfh.st/rss/
                 title: selfh.st
                 limit: 3
