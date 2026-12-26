@@ -1,0 +1,38 @@
+# =============================================================================
+# Kiwix — offline Wikipedia, medical articles, iFixit, travel guides and more
+#   Lives at: ~/homelab/stacks/kiwix/compose.yaml
+#   URL:      https://moose-eq.tail915b56.ts.net:8083/  (tailnet only)
+#   Data:     ~/zim  (the .zim library files). NOT backed up on purpose: they're
+#             huge and can be downloaded again (docs/REBUILD.md).
+#
+# Added or replaced a .zim file? Restart so it shows up:
+#   docker restart kiwix
+# =============================================================================
+
+services:
+  kiwix:
+    # Pinned. 4.0.0 came out Dec 22, 2026; staying on 3.8.2 until it settles.
+    image: ghcr.io/kiwix/kiwix-serve:3.8.2
+    container_name: kiwix
+    restart: unless-stopped
+    user: "1000:1000"          # run as moose, not root
+
+    ports:
+      # Only reachable from this machine; tailscale serve shares it.
+      - "127.0.0.1:8083:8080"
+
+    command:
+      - --skipInvalid          # one damaged file won't stop the whole library
+      - --nodatealiases        # links keep working after a file is updated
+      - "*.zim"                # every library file in the folder
+
+    volumes:
+      # :ro = Kiwix can read the files but never change them.
+      - /home/moose/zim:/data:ro
+
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 60s        # big files take a moment to open

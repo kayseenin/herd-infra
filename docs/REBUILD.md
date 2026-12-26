@@ -52,8 +52,8 @@ crontab -l
 sudo ufw status verbose
 scripts/backup-health.sh
 ```
-- Seven containers: dockge, vaultwarden, uptime-kuma, ntfy, glance, my-2027, backrest. Every port starts with `127.0.0.1`.
-- Seven addresses in `tailscale serve status`: 443, 2586, 3001, 5001, 8027, 8082, 9898.
+- Eight containers: dockge, vaultwarden, uptime-kuma, ntfy, glance, my-2027, kiwix (once its files are downloaded), backrest. Every port starts with `127.0.0.1`.
+- Eight addresses in `tailscale serve status`: 443, 2586, 3001, 5001, 8027, 8082, 8083, 9898.
 - Two cron jobs.
 - Log in to Vaultwarden, then click **Backup Now** in Backrest and watch it finish.
 - The Timeshift check says `down` until step 7 is done.
@@ -132,6 +132,28 @@ scp scripts/mini/*.sh christopher@100.115.30.18:beelink-watch/
 Then on the Mini: `bash ~/beelink-watch/install.sh`, and subscribe to the topic it prints in the phone's ntfy app (server: ntfy.sh). The topic name is private, so it isn't in this repo.
 
 To stop it: `sudo launchctl bootout system/local.beelink-watch`
+
+## Downloading the Kiwix library
+The files live in `~/zim` and aren't backed up. This gets the newest version of each (well over 100GB in total, so allow a night, and keep it clear of the 3 AM backup). It's safe to rerun: finished files are skipped and partial ones resume, unless a newer version has come out.
+```bash
+mkdir -p ~/zim && cd ~/zim
+root=https://download.kiwix.org/zim
+while read -r dir name; do
+  f=$(curl -sL "$root/$dir/" | grep -oE "${name}_[0-9]{4}-[0-9]{2}\.zim" | sort -u | tail -1)
+  if [ -n "$f" ]; then echo "Getting $f"; wget -b -c -nv -o "$name.log" "$root/$dir/$f"; else echo "No file found for $name"; fi
+done <<'EOF'
+wikipedia wikipedia_en_all_maxi
+wikipedia wikipedia_en_medicine_maxi
+ifixit ifixit_en_all
+wikivoyage wikivoyage_en_all_maxi
+wiktionary wiktionary_en_all_nopic
+wikibooks wikibooks_en_all_maxi
+stack_exchange askubuntu.com_en_all
+stack_exchange unix.stackexchange.com_en_all
+stack_exchange superuser.com_en_all
+EOF
+```
+Then rerun `setup.sh`, or `docker restart kiwix` if it's already running. After an update, delete the older file by hand.
 
 ## Lessons
 - **Docker ports bypass the firewall.** Always bind to `127.0.0.1` and share with `tailscale serve`.

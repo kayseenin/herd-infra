@@ -224,6 +224,13 @@ else
   warn "My 2027 not started: its files aren't in data/my-2027."
 fi
 
+# Kiwix needs at least one library file in ~/zim (not backed up; re-download).
+if compgen -G "$HOME/zim/*.zim" >/dev/null; then
+  start_service stacks/kiwix       8083          8083
+else
+  warn "Kiwix not started: no .zim files in ~/zim (docs/REBUILD.md)."
+fi
+
 # Backrest mounts the Mini key and the known_hosts file. If either is missing,
 # Docker would create a FOLDER with that name, so check first.
 BACKREST_OK=no

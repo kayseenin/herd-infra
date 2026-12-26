@@ -73,6 +73,10 @@ pages:
                 url: https://moose-eq.tail915b56.ts.net:8027/
                 check-url: http://127.0.0.1:8027/healthz
                 icon: mdi:calendar-check
+              - title: Kiwix
+                url: https://moose-eq.tail915b56.ts.net:8083/
+                check-url: http://127.0.0.1:8083
+                icon: si:kiwix
 
           # Channel ID: on the channel's page, click its description, then
           # Share channel > Copy channel ID.
