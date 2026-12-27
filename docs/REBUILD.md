@@ -4,6 +4,7 @@ Target: a working Beelink, with all its data, after a fresh Linux Mint 27 instal
 
 ## 1. Install Mint 27 Cinnamon
 - Boot menu on the Beelink: **F7** (on the RK61 keyboard, switch to USB-wired mode; F7 is Fn+7).
+- In the BIOS, make it start by itself after a power cut: **Del** at startup (Fn+Backspace on the RK61), then Advanced → AMD CBS → FCH Common Options → AC Power Loss Options → **Always On**. Save with F4. From Linux, `sudo systemctl reboot --firmware-setup` opens the BIOS directly.
 - Username `moose`, hostname `Moose-EQ`.
 - Open Timeshift, set it up, and take a "clean install" snapshot.
 
@@ -146,6 +147,23 @@ To update Beszel, change the version in `stacks/beszel/compose.yaml` and in the 
 (with its new checksum), then run the installer on the Mini again.
 
 To stop it: `sudo launchctl bootout system/local.beszel-agent`
+
+## Making a new Mini survive a power cut
+The Mini runs with no screen or keyboard, so it has to start, log in and join Tailscale by itself.
+1. System Settings: FileVault **off**, "Automatically log in as" set to the main account, "Start up automatically after a power failure" on, automatic sleep off.
+2. Tailscale's own settings: **Launch at login** on. Ollama also needs to be in Login Items.
+3. Install the job that reconnects Tailscale, which opens switched off after a power cut. From the Mac:
+```bash
+cd ~/code/herd-infra
+scp scripts/mini/install-tailscale-keepalive.sh christopher@100.115.30.18:
+```
+Then on the Mini: `bash ~/install-tailscale-keepalive.sh`
+
+To see when it stepped in: `cat ~/tailscale-keepalive/keepalive.log`
+
+To stop it: `launchctl bootout gui/$(id -u)/local.tailscale-keepalive`
+
+**Tested Dec 27, 2026:** wall plug pulled, then plugged back in. Both machines and every service came back untouched.
 
 ## Setting up local AI on a new Mini
 Install the Ollama app, then download the models:
