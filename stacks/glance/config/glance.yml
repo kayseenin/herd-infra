@@ -89,7 +89,7 @@ pages:
                   - title: Tailscale admin
                     url: https://login.tailscale.com/admin/machines
                   - title: Slate 7 router
-                    url: http://192.168.8.1
+                    url: http://10.69.0.1
 
       - size: full
         widgets:
