@@ -53,8 +53,8 @@ crontab -l
 sudo ufw status verbose
 scripts/backup-health.sh
 ```
-- Eleven containers: dockge, vaultwarden, uptime-kuma, ntfy, glance, open-webui, beszel, beszel-agent, my-2027, kiwix (once its files are downloaded), backrest. Every port starts with `127.0.0.1`.
-- Ten addresses in `tailscale serve status`: 443, 2586, 3001, 5001, 8027, 8082, 8083, 8084, 8085, 9898.
+- Twelve containers: dockge, vaultwarden, uptime-kuma, ntfy, glance, open-webui, beszel, beszel-agent, syncthing, my-2027, kiwix (once its files are downloaded), backrest. Every port starts with `127.0.0.1`.
+- Eleven web addresses in `tailscale serve status`: 443, 2586, 3001, 5001, 8027, 8082, 8083, 8084, 8085, 8384, 9898. Plus Syncthing's sync port, 22000, as TCP.
 - Six cron jobs: two database copies, the front page's news, app checks and machine stats, and the hourly backup check.
 - Log in to Vaultwarden, then click **Backup Now** in Backrest and watch it finish.
 - The Timeshift check says `down` until step 7 is done.

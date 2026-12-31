@@ -81,6 +81,7 @@
     {"name": "Dockge", "what": "Starts and stops apps", "url": "https://moose-eq.tail915b56.ts.net:5001/", "container": "dockge", "repo": "louislam/dockge", "package": "/app/package.json"},
     {"name": "Glance", "what": "This page", "url": "https://moose-eq.tail915b56.ts.net:8082/", "container": "glance", "repo": "glanceapp/glance"},
     {"name": "Beszel", "what": "Machine stats and traffic", "url": "https://moose-eq.tail915b56.ts.net:8085/", "container": "beszel", "repo": "henrygd/beszel"},
+    {"name": "Syncthing", "what": "Copies your notes here", "url": "https://moose-eq.tail915b56.ts.net:8384/", "container": "syncthing", "repo": "syncthing/syncthing"},
     {"name": "Ollama", "what": "AI models on the Mini", "url": "https://moose-eq.tail915b56.ts.net:8084/", "repo": "ollama/ollama", "version_url": "http://100.115.30.18:11434/api/version"}
   ]
 }

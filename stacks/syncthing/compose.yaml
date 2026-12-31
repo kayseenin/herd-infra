@@ -1,0 +1,38 @@
+# =============================================================================
+# Syncthing — keeps a copy of the Chris Notes vault on the Beelink
+#   Lives at: ~/homelab/stacks/syncthing/compose.yaml
+#   URL:      https://moose-eq.tail915b56.ts.net:8384/  (tailnet only)
+#   Data:     ~/homelab/data/obsidian   the notes themselves
+#             ~/homelab/data/syncthing  its settings and identity key
+#
+# One way only: the MacBook sends, the Beelink receives. Backrest then backs up
+# the notes every night with everything else in data/. That's the real backup:
+# Syncthing copies mistakes and deletions too.
+#
+# The MacBook connects to tcp://100.85.13.85:22000. That port is shared with:
+#   sudo tailscale serve --bg --tcp=22000 tcp://127.0.0.1:22000
+# =============================================================================
+
+services:
+  syncthing:
+    # Pinned. Change the number to update.
+    image: syncthing/syncthing:2.2.0
+    container_name: syncthing
+    hostname: moose-eq            # the name the MacBook sees
+    restart: unless-stopped
+
+    environment:
+      TZ: America/Kentucky/Louisville
+      PUID: "1000"                # files belong to moose, not root
+      PGID: "1000"
+
+    ports:
+      # Only reachable from this machine; tailscale serve shares both.
+      - "127.0.0.1:8384:8384"     # web page
+      - "127.0.0.1:22000:22000"   # the sync connection itself (TCP)
+
+    volumes:
+      - /home/moose/homelab/data/syncthing:/var/syncthing
+      - /home/moose/homelab/data/obsidian:/vault
+
+    # The image has its own health check, so none is needed here.

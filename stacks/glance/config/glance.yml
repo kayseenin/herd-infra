@@ -152,6 +152,10 @@ pages:
                 url: https://moose-eq.tail915b56.ts.net:8085/
                 check-url: http://127.0.0.1:8085/api/health
                 icon: di:beszel
+              - title: Syncthing
+                url: https://moose-eq.tail915b56.ts.net:8384/
+                check-url: http://127.0.0.1:8384/rest/noauth/health
+                icon: si:syncthing
               - title: Ollama (Mini)
                 url: https://moose-eq.tail915b56.ts.net:8084/
                 check-url: http://100.115.30.18:11434

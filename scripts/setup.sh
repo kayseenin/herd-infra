@@ -202,7 +202,7 @@ fi
 
 # Make each data folder ourselves so moose owns it. Docker creates missing
 # folders as root, which breaks apps that run as moose (ntfy).
-mkdir -p "$REPO_DIR"/data/{dockge,vaultwarden,uptime-kuma,ntfy,open-webui,front-page} \
+mkdir -p "$REPO_DIR"/data/{dockge,vaultwarden,uptime-kuma,ntfy,open-webui,front-page,syncthing,obsidian} \
          "$REPO_DIR"/data/backrest/{data,config,cache}
 
 # =============================================================================
@@ -217,6 +217,10 @@ start_service stacks/glance        8082          8082
 start_service stacks/open-webui    8084          8084
 "$REPO_DIR/scripts/beszel-setup.sh" >/dev/null     # makes its keys the first time
 start_service stacks/beszel        8085          8085
+start_service stacks/syncthing     8384          8384
+# Syncthing also needs its sync port shared, as plain TCP (it does its own encryption).
+sudo tailscale serve --bg --tcp=22000 tcp://127.0.0.1:22000 >/dev/null
+ok "syncthing sync port shared on 22000"
 
 # My 2027's program files live in data/ (not in git), so they only exist after
 # a restore or after unpacking my-2027-lab.zip.
