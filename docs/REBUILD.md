@@ -165,6 +165,18 @@ To stop it: `launchctl bootout gui/$(id -u)/local.tailscale-keepalive`
 
 **Tested Dec 27, 2026:** wall plug pulled, then plugged back in. Both machines and every service came back untouched.
 
+## Copying the My 2027 board to a new Mini
+Claude's Sunday review can't reach the Beelink, so the Mini keeps a copy of the board for it to read. It fetches a new one every hour, and never changes the board. From the Mac:
+```bash
+cd ~/code/herd-infra
+scp scripts/mini/install-board-copy.sh christopher@100.115.30.18:
+```
+Then on the Mini: `bash ~/install-board-copy.sh`
+
+The copy is `~/claude-tasks/my-2027-board.json`, and `fetchedAt` inside it says how old it is. If a fetch fails, the last good copy stays and the reason goes in `~/board-copy/board-copy.log`.
+
+To stop it: `launchctl bootout gui/$(id -u)/local.board-copy`
+
 ## Setting up local AI on a new Mini
 Install the Ollama app, then download the models:
 ```bash
