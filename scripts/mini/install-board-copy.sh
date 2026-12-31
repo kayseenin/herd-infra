@@ -29,7 +29,9 @@ cat > "$DIR/copy-board.sh" <<'EOF'
 # Fetches the My 2027 board from the Beelink. Runs at login and every hour.
 set -u
 umask 077                        # new files are readable by this user only
-URL="${BOARD_URL:-https://moose-eq.tail915b56.ts.net:8027/api/board}"
+# since=0 asks for everything. (/api/board is a short version made for other
+# assistants: it leaves out finished steps, finished projects and notes.)
+URL="${BOARD_URL:-https://moose-eq.tail915b56.ts.net:8027/api/changes?since=0}"
 COPY="$HOME/claude-tasks/my-2027-board.json"
 LOG="$HOME/board-copy/board-copy.log"
 RAW="$HOME/board-copy/raw.json"
